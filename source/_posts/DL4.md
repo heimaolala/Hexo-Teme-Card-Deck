@@ -20,7 +20,7 @@ categories:
 
 （如果文章中的公式不能正常显示，请刷新该页面。如果还不能解决，请邮箱联系我，谢谢...）
 
-
+# 引言
 
 **前馈神经网络：** 相邻两层之间存在单向连接，层内无连接
 
@@ -326,7 +326,7 @@ $$
 \begin{gather}
 h_t=h_{t-1}+g(x_t,h_{t-1};\theta) \\
 \Downarrow \\
-h_t=z_t\ast h_{t-1}+(1-z_t)g(x_t,h_{t-1};\theta)
+h_t=z_t\odot h_{t-1}+(1-z_t)g(x_t,h_{t-1};\theta)
 \end{gather}
 $$
 其中：$z_t\in(0,1)^d$ 
@@ -348,7 +348,7 @@ $$
 
 那么我们可以引入 $r_t$ 单独控制 $\hat{h}$ 中的 $h_{t-1}$ ：
 $$
-\hat{h}=tanh(W_h·x_t+U_h·(r_t\ast h_{t-1})+b_h)
+\hat{h}=tanh(W_h·x_t+U_h·(r_t\odot h_{t-1})+b_h)
 $$
 $r_t$ 被称为 `重置门` ：
 $$
@@ -357,7 +357,7 @@ $$
 所以，GRU的门控和输出为：
 $$
 \begin{cases}
-h_t=z_t\ast h_{t-1}+(1-z_t)·tanh(W_h·x_t+U_h·(r_t\ast h_{t-1})+b_h) \\
+h_t=z_t\odot h_{t-1}+(1-z_t)·tanh(W_h·x_t+U_h·(r_t\odot h_{t-1})+b_h) \\
 z_t=\sigma(W_zx_t+U_zh_{t-1}+b_z) \\
 r_t=\sigma(W_rx_t+U_rh_{t-1}+b_r) \\
 z_t,r_t\in(0,1)^d
@@ -374,9 +374,9 @@ $$
 \begin{gather}
 \hat{c_t}=tanh(W_cx_t+U_ch_{t-1}+b_c) \\
 \\
-c_t=f_t\ast c_{t-1}+i_t\ast \hat{c_t} \\
+c_t=f_t\odot c_{t-1}+i_t\odot \hat{c_t} \\
 \Downarrow \\
-h_t=o_t\ast tanh(c_t)
+h_t=o_t\odot tanh(c_t)
 \end{gather}
 $$
 其中的 $\hat{c_t}$ 为新信息
@@ -398,8 +398,8 @@ $$
 所以，LSTM的门控和输出为：
 $$
 \begin{cases}
-c_t=f_t\ast c_{t-1}+i_t\ast \hat{c_t} \\
-h_t=o_t\ast tanh(c_t) \\
+c_t=f_t\odot c_{t-1}+i_t\odot \hat{c_t} \\
+h_t=o_t\odot tanh(c_t) \\
 f_t=\sigma(W_fx_t+U_fh_{t-1}+b_f) \\
 i_t=\sigma(W_ix_t+U_ih_{t-1}+b_i) \\
 o_t=\sigma(W_ox_t+U_oh_{t-1}+b_o) \\
@@ -414,13 +414,13 @@ LSTM的循环单元结构：
 
 没有遗忘门：
 $$
-c_t=c_{t-1}+i_t\ast \hat{c_t}
+c_t=c_{t-1}+i_t\odot \hat{c_t}
 $$
 耦合输入门和遗忘门：
 $$
 \begin{gather}
 f_t=1-i_t \\
-c_t=(1-i_t)\ast c_{t-1}+i_t\ast \hat{c_t}
+c_t=(1-i_t)\odot c_{t-1}+i_t\odot \hat{c_t}
 \end{gather}
 $$
 peephole连接：（不常用）

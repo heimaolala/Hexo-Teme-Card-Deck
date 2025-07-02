@@ -322,14 +322,14 @@ $$
 $$
 \begin{gather}
 M_t=\beta_1M_{t-1}+(1-\beta_1)g_t \\
-G_t=\beta_2G_{t-1}+(1-\beta_2)g_t\ast g_t
+G_t=\beta_2G_{t-1}+(1-\beta_2)g_t\odot g_t
 \end{gather}
 $$
 当 $t=1$ 时：
 $$
 \begin{gather}
 M_1=(1-\beta_1)g_1 \\
-G_1=(1-\beta_2)g_1\ast g_1
+G_1=(1-\beta_2)g_1\odot g_1
 \end{gather}
 $$
 理论上，$M_1$ 的移动平均应该为：$g_1$ 。 $G_1$ 则为 $g_1\ast g_1$ 
@@ -662,12 +662,12 @@ $$
 $$
 \begin{gather}
 \mu_B=\frac{1}{k}\sum_{k=1}^kz^{(k,l)} \\
-\sigma_B^2=\frac{1}{k}\sum_{k=1}^k(z^{(k,l)}-\mu_B)\ast(z^{(k,l)}-\mu_B)
+\sigma_B^2=\frac{1}{k}\sum_{k=1}^k(z^{(k,l)}-\mu_B)\odot(z^{(k,l)}-\mu_B)
 \end{gather}
 $$
 批量规范化：
 $$
-\hat{z^l}=\frac{z^l-\mu_B}{\sqrt{\sigma_B^2+\epsilon}}\ast\gamma+\beta\;\overset{\triangle}{=}\;BN_{\gamma,\,\beta}(z^l)
+\hat{z^l}=\frac{z^l-\mu_B}{\sqrt{\sigma_B^2+\epsilon}}\odot\gamma+\beta\;\overset{\triangle}{=}\;BN_{\gamma,\,\beta}(z^l)
 $$
 其中的 $\gamma,\;\beta$ 为可学习参数，代表缩放和平移的参数向量，若效果不好，可以学习回来
 
@@ -702,7 +702,7 @@ $$
 
 层规范化：
 $$
-\hat{z^l}=\frac{z^l-\mu^l}{\sqrt{\sigma^{2^l}+\epsilon}}\ast\gamma+\beta\;\overset{\triangle}{=}\;LN_{\gamma,\,\beta}(z^l)
+\hat{z^l}=\frac{z^l-\mu^l}{\sqrt{\sigma^{2^l}+\epsilon}}\odot\gamma+\beta\;\overset{\triangle}{=}\;LN_{\gamma,\,\beta}(z^l)
 $$
 其中的 $\gamma,\;\beta$ 为可学习参数，代表缩放和平移的参数向量，若效果不好，可以学习回来
 
@@ -886,7 +886,7 @@ $$
 $$
 \begin{gather}
 y=f(W·mask(x)+b) \\
-mask(x)=m\ast x\qquad m\in\{0,1\}^D
+mask(x)=m\odot x\qquad m\in\{0,1\}^D
 \end{gather}
 $$
 其中 $m$ 充当掩码的角色，通过概率为 $p$ 的贝努力分布生成
@@ -899,11 +899,11 @@ $$
 
 解决：测试时，$mask(x)=px$ 把输出变成原来的 $p$ 倍（期望）
 
-掩码函数 $mask$ 的完整定义：
+掩码函数 $mask(x)$ 的完整定义：
 $$
 mask(x)=
 \begin{cases}
-m\ast x \qquad train  \\
+m\odot x \qquad train  \\
 px\qquad\quad test
 \end{cases}
 $$
