@@ -276,7 +276,7 @@ $$
 而在多分类中，f(x) 为 softmax 转化后的值：
 $$
 \begin{gather}
-a_i=f_{\vec{w},b}(\vec{x}^{(i)})=\frac{1}{\sum_i^ne^{(\vec{w}\cdot\vec{x}^{(i)}+b)}}\qquad y^{(i)}=i \\
+a_i=\frac{a_i}{\sum_i^ne^{a_i}}\qquad y^{(i)}=i \\
 L(f_{\vec{w},b}(\vec{x}^{(i)}),y^{(i)})=
 \begin{cases}
 -log(a_1)\qquad y^{(i)}=1 \\

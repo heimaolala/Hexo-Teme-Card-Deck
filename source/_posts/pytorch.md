@@ -380,7 +380,7 @@ new_data = 操作对象(data)
 transforms.ToTensor()  # 将 PIL 或 ndarray 转为 Tensor 类型
 '''
 totensor = transforms.ToTensor()
-new_data = totensor(data)  这里的数据只能是 PIL 或 Tensor
+new_data = totensor(data)  这里的数据只能是 PIL 或 ndarray
 '''
 
 transforms.ToPILImage()  # 将 Tensor 或 ndarray 转为 PIL
@@ -790,6 +790,30 @@ nn.Linear(in_features, out_features, bias)
 
 **in_channels = out_channels * H * W**
 
+#### LazyLinear（PyTorch>1.9）
+
+若线性层上一层为卷积层，那么输入特征需要手动计算，很不方便
+
+而 LazyLinear 很好解决了这一点，不需要填入输入特征数
+
+**常用参数：** 
+
+- out_features（必选；常用）：输出特征维度
+- bias：是否学习偏置
+- device：设备（如：'cuda'）
+- dtype：权重数据的数据类型
+
+例子：
+
+```py
+import torch.nn as nn
+
+# 只需指定输出维度，输入维度自动推断
+fc = nn.LazyLinear(128)  # 输出128维
+```
+
+需要注意的是，LazyLinear本身缺少 **输入特征数** 这一参数，所以不能一次数据都不跑就直接保存参数，否则会出错
+
 ### 顺序容器
 
 #### Sequential
@@ -897,7 +921,7 @@ writer.close()
 from torch.nn import L1Loss
 
 损失函数对象 = L1Loss(reduction)
-输出 = 损失函数对象(输入, 标签)  # 输入必须是任意维度的 float 类型
+输出 = 损失函数对象(经过网络后的输出, 标签)  # 输入必须是任意维度的 float 类型
 ```
 
 **参数：**
@@ -914,7 +938,7 @@ from torch.nn import L1Loss
 from torch.nn import MSELoss
 
 损失函数对象 = MSELoss(reduction)
-输出 = 损失函数对象(输入, 标签)  # 输入必须是任意维度的 float 类型
+输出 = 损失函数对象(经过网络后的输出, 标签)  # 输入必须是任意维度的 float 类型
 ```
 
 **参数：**
@@ -931,7 +955,7 @@ from torch.nn import MSELoss
 from torch.nn import CrossEntropyLoss
 
 损失函数对象 = CrossEntropyLoss()
-输出 = 损失函数对象(输入, 标签)
+输出 = 损失函数对象(经过网络后的输出, 标签)
 '''
 输入格式：(N, C) or C
 N：类别数量
@@ -1116,7 +1140,7 @@ os.environ['TORCH_HOME'] = '下载路径'
 
 这里模型 VGG16 举例，其他 TorchVision 模型可以查看 [文档](https://pytorch.ac.cn/vision/stable/models.html) 
 
-![VGG16 模型示意图](pytorch/9.png)
+![](pytorch/9.png)
 
 **使用：**
 
