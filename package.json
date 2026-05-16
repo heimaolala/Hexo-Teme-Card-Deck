@@ -33,7 +33,7 @@
     "hexo-theme-landscape": "^1.0.0",
     "highlight.js": "^11.11.1",
     "inferno": "^8.2.3",
-    "inferno-create-element": "^8.2.3",
+    "inferno-create-element": "^9.1.0",
     "semver": "^7.6.3"
   }
 }
