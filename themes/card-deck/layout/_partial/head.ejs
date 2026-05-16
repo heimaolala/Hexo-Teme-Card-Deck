@@ -18,7 +18,7 @@
   <meta name="author" content="<%= config.author %>">
 
   <!-- Favicon -->
-  <link rel="icon" href="<%= url_for(theme.favicon || '/img/favicon.jpg') %>">
+  <link rel="icon" href="<%= url_for(theme.favicon || '/img/favicon.svg') %>">
 
   <!-- RSS -->
   <link rel="alternate" href="<%= url_for('/atom.xml') %>" type="application/atom+xml">
@@ -26,8 +26,7 @@
   <!-- Theme CSS -->
   <link rel="stylesheet" href="<%= url_for('/css/style.css') %>">
 
-  <!-- Highlight.js -->
-  <link rel="stylesheet" href="<%= theme.cdn ? theme.cdn.highlight_css : 'https://cdn.jsdelivr.net/npm/highlight.js@11/styles/github.css' %>">
+  <!-- Code highlighting colors are built into style.css — no CDN dependency -->
 
   <!-- Font Awesome -->
   <link rel="stylesheet" href="<%= theme.cdn ? theme.cdn.fontawesome : 'https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6/css/all.min.css' %>">

@@ -60,7 +60,7 @@
             <span class="personal-card__icon">&#9824;</span>
             <span class="personal-card__info">
               <span class="personal-card__label"><%= (theme.personal_cards && theme.personal_cards.labels && theme.personal_cards.labels.state) || '状态' %></span>
-              <span class="personal-card__value"><%= theme.status || '休学修炼中' %></span>
+              <span class="personal-card__value"><%= theme.status || '' %></span>
             </span>
           </div>
           <div class="personal-card__back">
@@ -93,7 +93,7 @@
             <span class="personal-card__rank">A</span>
             <span class="personal-card__icon">&#127154;</span>
             <div class="personal-card__avatar">
-              <img src="<%= url_for(theme.avatar || '/img/new_logo.jpg') %>" alt="avatar">
+              <img src="<%= url_for(theme.avatar || '/img/avatar.svg') %>" alt="avatar">
             </div>
             <span class="personal-card__info">
               <span class="personal-card__label"><%= (theme.personal_cards && theme.personal_cards.labels && theme.personal_cards.labels.identity) || '身份' %></span>

@@ -1282,7 +1282,7 @@ body.home-locked {
   display: flex;
   align-items: center;
   gap: 0;
-  width: 420px;
+  width: min(420px, 80vw);
 }
 
 .divider-line {
@@ -1366,7 +1366,7 @@ body.home-locked {
 }
 
 .scroll-up-divider .divider-row {
-  width: 420px;
+  width: min(420px, 80vw);
 }
 
 .scroll-up-divider:hover .divider-center {
@@ -1628,7 +1628,7 @@ body.home-locked {
 
 .post-layout {
   display: grid;
-  grid-template-columns: 1fr 750px 1fr;
+  grid-template-columns: 1fr min(750px, calc(100vw - 500px)) 1fr;
 }
 
 .post-layout__main {
@@ -1811,7 +1811,7 @@ body.home-locked {
 /* Article deck + sidebar grid layout (Stage 2) */
 .article-row {
   display: grid;
-  grid-template-columns: 1fr var(--max-width) 1fr;
+  grid-template-columns: 1fr min(var(--max-width), calc(100vw - 500px)) 1fr;
   padding-top: var(--space-xl);
 }
 
@@ -2049,6 +2049,9 @@ body.home-locked {
   box-shadow: var(--shadow-card);
   background: #F5F0E8;
   border: 1px solid #E8E0D4;
+  /* Ensure the container itself is the scroll surface */
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
 .post-page__content figure.highlight table {
@@ -2075,6 +2078,7 @@ body.home-locked {
   padding: 0;
   background: none;
   box-shadow: none;
+  white-space: pre;
 }
 
 .post-page__content figure.highlight .code {
@@ -2089,7 +2093,7 @@ body.home-locked {
   box-shadow: none;
   font-size: 0.85rem;
   line-height: 1.6;
-  overflow-x: auto;
+  white-space: pre;
 }
 
 /* Code block header bar (added by JS) */
@@ -2136,7 +2140,221 @@ body.home-locked {
   color: #5B8C7A !important;
 }
 
+/* Code syntax highlighting colors (built-in, no CDN dependency)
+   Covers BOTH naming conventions:
+   - .hljs-*  (Hexo hljs: true)
+   - bare class names .keyword .string … (Hexo hljs: false, or other highlight engines) */
+
+/* ---- Keywords (if/else/return/class/import) ---- */
+.post-page__content figure.highlight .keyword,
+.post-page__content figure.highlight .hljs-keyword,
+.post-page__content figure.highlight .hljs-selector-tag {
+  color: #d73a49;
 }
+
+/* ---- Built-in (cd, echo, print, console) ---- */
+.post-page__content figure.highlight .built_in,
+.post-page__content figure.highlight .hljs-built_in {
+  color: #6f42c1;
+}
+
+/* ---- Strings ---- */
+.post-page__content figure.highlight .string,
+.post-page__content figure.highlight .hljs-string,
+.post-page__content figure.highlight .hljs-template-variable,
+.post-page__content figure.highlight .hljs-template-tag {
+  color: #032f62;
+}
+
+/* ---- Comments ---- */
+.post-page__content figure.highlight .comment,
+.post-page__content figure.highlight .hljs-comment,
+.post-page__content figure.highlight .hljs-quote {
+  color: #6a737d;
+  font-style: italic;
+}
+
+/* ---- Numbers ---- */
+.post-page__content figure.highlight .number,
+.post-page__content figure.highlight .hljs-number {
+  color: #005cc5;
+}
+
+/* ---- Literals (true/false/null/None) ---- */
+.post-page__content figure.highlight .literal,
+.post-page__content figure.highlight .hljs-literal {
+  color: #005cc5;
+}
+
+/* ---- Types / Classes / Titles ---- */
+.post-page__content figure.highlight .type,
+.post-page__content figure.highlight .hljs-type,
+.post-page__content figure.highlight .title,
+.post-page__content figure.highlight .hljs-title {
+  color: #6f42c1;
+}
+
+/* ---- Function name ---- */
+.post-page__content figure.highlight .function .title,
+.post-page__content figure.highlight .hljs-function .hljs-title,
+.post-page__content figure.highlight .title.class_,
+.post-page__content figure.highlight .hljs-title.class_ {
+  color: #6f42c1;
+}
+
+/* ---- Function invoke ---- */
+.post-page__content figure.highlight .title.function_.invoke__,
+.post-page__content figure.highlight .hljs-title.function_.invoke__ {
+  color: #6f42c1;
+}
+
+/* ---- Variables ---- */
+.post-page__content figure.highlight .variable,
+.post-page__content figure.highlight .hljs-variable {
+  color: #e36209;
+}
+
+/* ---- Attributes (YAML keys, HTML attributes) ---- */
+.post-page__content figure.highlight .attr,
+.post-page__content figure.highlight .hljs-attr,
+.post-page__content figure.highlight .hljs-attribute {
+  color: #d73a49;
+}
+
+/* ---- Parameters ---- */
+.post-page__content figure.highlight .params,
+.post-page__content figure.highlight .hljs-params {
+  color: #24292e;
+}
+
+/* ---- Properties (object keys) ---- */
+.post-page__content figure.highlight .property,
+.post-page__content figure.highlight .hljs-property {
+  color: #005cc5;
+}
+
+/* ---- Meta (YAML ---) ---- */
+.post-page__content figure.highlight .meta,
+.post-page__content figure.highlight .hljs-meta {
+  color: #6a737d;
+}
+
+/* ---- Operators ---- */
+.post-page__content figure.highlight .operator,
+.post-page__content figure.highlight .hljs-operator {
+  color: #d73a49;
+}
+
+/* ---- Punctuation ---- */
+.post-page__content figure.highlight .punctuation,
+.post-page__content figure.highlight .hljs-punctuation {
+  color: #24292e;
+}
+
+/* ---- Bullet (list markers) ---- */
+.post-page__content figure.highlight .bullet,
+.post-page__content figure.highlight .hljs-bullet {
+  color: #005cc5;
+}
+
+/* ---- Subst (template ${}) ---- */
+.post-page__content figure.highlight .subst,
+.post-page__content figure.highlight .hljs-subst {
+  color: #24292e;
+}
+
+/* ---- RegExp ---- */
+.post-page__content figure.highlight .regexp,
+.post-page__content figure.highlight .hljs-regexp {
+  color: #032f62;
+}
+
+/* ---- Symbol ---- */
+.post-page__content figure.highlight .symbol,
+.post-page__content figure.highlight .hljs-symbol {
+  color: #005cc5;
+}
+
+/* ---- Links / URLs ---- */
+.post-page__content figure.highlight .link,
+.post-page__content figure.highlight .hljs-link {
+  color: #005cc5;
+  text-decoration: underline;
+}
+
+/* ---- Section / Name ---- */
+.post-page__content figure.highlight .section,
+.post-page__content figure.highlight .hljs-section {
+  color: #d73a49;
+  font-weight: 700;
+}
+
+.post-page__content figure.highlight .name,
+.post-page__content figure.highlight .hljs-name {
+  color: #d73a49;
+}
+
+/* ---- Tag ---- */
+.post-page__content figure.highlight .tag,
+.post-page__content figure.highlight .hljs-selector-tag,
+.post-page__content figure.highlight .hljs-tag {
+  color: #22863a;
+}
+
+/* ---- Doctag (@param, @return in JSDoc) ---- */
+.post-page__content figure.highlight .doctag,
+.post-page__content figure.highlight .hljs-doctag {
+  color: #d73a49;
+  font-weight: 700;
+}
+
+/* ---- Addition (git diff +) ---- */
+.post-page__content figure.highlight .addition,
+.post-page__content figure.highlight .hljs-addition {
+  color: #22863a;
+}
+
+/* ---- Deletion (git diff -) ---- */
+.post-page__content figure.highlight .deletion,
+.post-page__content figure.highlight .hljs-deletion {
+  color: #b31d28;
+}
+
+/* ---- Emphasis ---- */
+.post-page__content figure.highlight .emphasis,
+.post-page__content figure.highlight .hljs-emphasis {
+  font-style: italic;
+}
+
+/* ---- Strong ---- */
+.post-page__content figure.highlight .strong,
+.post-page__content figure.highlight .hljs-strong {
+  font-weight: 700;
+}
+
+/* ---- Selector pseudo/class/id ---- */
+.post-page__content figure.highlight .selector-tag,
+.post-page__content figure.highlight .hljs-selector-tag {
+  color: #22863a;
+}
+
+.post-page__content figure.highlight .selector-class,
+.post-page__content figure.highlight .hljs-selector-class {
+  color: #6f42c1;
+}
+
+.post-page__content figure.highlight .selector-attr,
+.post-page__content figure.highlight .hljs-selector-attr {
+  color: #6f42c1;
+}
+
+.post-page__content figure.highlight .selector-pseudo,
+.post-page__content figure.highlight .hljs-selector-pseudo {
+  color: #6f42c1;
+}
+
+}
+
 
 .post-page__content ul,
 .post-page__content ol {
@@ -2861,6 +3079,112 @@ body.home-locked {
    RESPONSIVE
    ======================================== */
 
+/* Medium screens — tablet portrait / narrow laptop (900px - 768px) */
+@media (max-width: 900px) {
+  /* Collapse sidebars on post layout */
+  .post-layout {
+    grid-template-columns: 1fr;
+    padding: 0 var(--space-md);
+  }
+
+  .post-layout__main {
+    grid-column: 1;
+  }
+
+  .post-layout .article-sidebar--left {
+    grid-column: 1;
+    position: static;
+    max-height: none;
+    padding: var(--space-xl) var(--space-md) 0;
+    justify-self: auto;
+  }
+
+  .post-toc {
+    grid-column: 1;
+    position: static;
+    max-height: none;
+    padding: 0 0 var(--space-2xl);
+  }
+
+  .post-top-btn {
+    grid-column: 1;
+    position: static;
+    margin: 0 auto var(--space-xl);
+  }
+
+  .post-top-btn i {
+    display: none;
+  }
+
+  /* Collapse sidebars on article row */
+  .article-row {
+    grid-template-columns: 1fr;
+    padding-top: 0;
+  }
+
+  .article-row .article-deck {
+    grid-column: 1;
+  }
+
+  .article-row .sidebar {
+    grid-column: 1;
+    padding: 0 var(--space-md) var(--space-2xl);
+    position: static;
+    max-height: none;
+    justify-self: auto;
+  }
+
+  .article-sidebar--left {
+    grid-column: 1;
+    position: static;
+    max-height: none;
+    padding: var(--space-xl) var(--space-md) 0;
+    justify-self: auto;
+  }
+
+  /* Shrink personal cards */
+  .personal-deck__cards {
+    height: 260px;
+  }
+
+  .personal-card {
+    width: 160px;
+    height: 240px;
+  }
+
+  .article-deck {
+    padding: var(--space-xl) var(--space-md);
+  }
+
+  .post-page {
+    padding: var(--space-2xl) 0;
+  }
+
+  .post-page__meta {
+    flex-wrap: wrap;
+    gap: var(--space-md);
+  }
+
+  .post-page__footer {
+    flex-direction: column;
+    gap: var(--space-md);
+  }
+
+  .static-page {
+    padding: var(--space-2xl) var(--space-md);
+  }
+
+  .categories-page,
+  .tags-page {
+    padding: var(--space-2xl) var(--space-md);
+  }
+
+  .archive-item {
+    flex-direction: column;
+    gap: 2px;
+  }
+}
+
 @media (max-width: 768px) {
   :root {
     --font-size-4xl: 2rem;
@@ -2966,7 +3290,6 @@ body.home-locked {
   }
 
   .article-deck__grid {
-    grid-template-columns: 1fr;
     gap: var(--space-md);
   }
 

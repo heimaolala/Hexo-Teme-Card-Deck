@@ -112,7 +112,7 @@
         <div class="rules-overlay__section-title">&#9829; <%= gr.section2_title || '德州扑克' %></div>
         <div class="rules-overlay__section-text">
           <% var cost = g.flip_base_cost || 50; var inc = g.flip_cost_increment || 25; %>
-          <%= (gr.section2_text || '点击五张资料卡牌，首次翻牌消耗 <strong>' + cost + '</strong> 积分。连续翻同一张牌费用递增 <strong>+' + inc + '</strong>（' + cost + '→' + (cost+inc) + '…），翻其他牌时费用重置为' + cost + '。积分不足时无法翻牌，去翻筹码赚积分吧！').replace('%d', cost).replace('%d', inc).replace('%d', cost).replace('%d', cost+inc).replace('%d', cost) %>
+          <%- (gr.section2_text || '点击五张资料卡牌，首次翻牌消耗 <strong>' + cost + '</strong> 积分。连续翻同一张牌费用递增 <strong>+' + inc + '</strong>（' + cost + '→' + (cost+inc) + '…），翻其他牌时费用重置为' + cost + '。积分不足时无法翻牌，去翻筹码赚积分吧！').replace('%d', cost).replace('%d', inc).replace('%d', cost).replace('%d', cost+inc).replace('%d', cost) %>
         </div>
       </div>
       <div class="rules-overlay__section">

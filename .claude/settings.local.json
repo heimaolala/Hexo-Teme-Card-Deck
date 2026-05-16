@@ -47,7 +47,11 @@
       "Bash(node -c themes/card-deck/source/js/main.js)",
       "Bash(hexo clean *)",
       "Bash(hexo generate *)",
-      "Bash(node -e \"const fs = require\\('fs'\\); const f = fs.readdirSync\\('public/categories'\\).find\\(f => f.endsWith\\('.html'\\) && f !== 'index.html'\\); console.log\\('Checking:', f\\);\")"
+      "Bash(node -e \"const fs = require\\('fs'\\); const f = fs.readdirSync\\('public/categories'\\).find\\(f => f.endsWith\\('.html'\\) && f !== 'index.html'\\); console.log\\('Checking:', f\\);\")",
+      "Bash(xargs -r -I{} taskkill //PID {} //F)",
+      "Bash(curl -s http://localhost:4000/2025/01/01/hello-card-deck/)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:4000/2025/06/01/code-test/)",
+      "Bash(curl -s http://localhost:4000/2025/06/01/code-test/)"
     ],
     "additionalDirectories": [
       "C:\\Users\\heimaolala\\.claude\\skills",

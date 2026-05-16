@@ -1,74 +1,213 @@
-title: heimaolala's blog
+# ============================================
+# Hexo 站点配置文件（_config.yml）
+# ============================================
+# 此文件是 Hexo 的核心配置，控制整个站点的基本信息、
+# URL 规则、生成器行为、部署方式等。
+# 修改后需要重新执行 hexo generate 才能生效。
+# ============================================
+
+# -------------------- 网站基本信息 --------------------
+# 网站标题，会显示在浏览器标签页和导航栏上
+title: My Blog
+
+# 网站副标题（可选，部分主题会显示）
 subtitle: ""
+
+# 网站描述，用于 SEO 和 meta 标签（建议 50-160 字）
 description: ""
+
+# 网站关键词，用于 SEO meta 标签。多个关键词用逗号分隔
+# 示例：keywords: "博客,技术,前端"
 keywords: null
-author: heimaolala
+
+# 网站作者名，会出现在 meta 和 RSS 中
+author: Author
+
+# 网站语言。zh-CN = 简体中文，en = English，zh-TW = 繁体中文
 language: zh-CN
+
+# 时区。Asia/Shanghai = 北京时间
+# 完整列表：https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
 timezone: "Asia/Shanghai"
-url: http://www.heimaolala.top
+
+# -------------------- URL 设置 --------------------
+# 网站的最终访问地址。部署到服务器后需改为实际域名
+# 例如：url: https://yourname.com
+url: http://example.com
+
+# 网站根路径。如果博客放在子目录（如 yoursite.com/blog/），改为 /blog/
 root: /
+
+# 文章的永久链接格式
+# :year/:month/:day/:title/ → 2025/01/01/hello-world/
+# 其他变量：:id（文章ID）、:category/（分类）、:hash（哈希值）
 permalink: ":year/:month/:day/:title/"
+
+# 永久链接的默认值（当变量为空时的回退值）
 permalink_defaults: null
+
+# 链接美化
 pretty_urls:
+  # 是否在 URL 末尾添加 index.html（true = /about/index.html, false = /about/）
   trailing_index: true
+  # 是否在 URL 末尾保留 .html 后缀
   trailing_html: true
+
+# -------------------- 目录设置 --------------------
+# 以下目录均相对于站点根目录，一般无需修改
+
+# 源文件目录（存放文章、页面等）
 source_dir: source
+# 生成目录（hexo generate 的输出目录，即网站文件）
 public_dir: public
+# 标签页面目录
 tag_dir: tags
+# 归档页面目录
 archive_dir: archives
+# 分类页面目录
 category_dir: categories
+# 代码文件目录（存放下载的代码）
 code_dir: downloads/code
+# 国际化目录模板（:lang 会被替换为实际语言代码）
 i18n_dir: ":lang"
+
+# -------------------- 文章设置 --------------------
+# 跳过的文件/目录（hexo generate 时不处理这些文件）
+# 示例：skip_render: "README.md"  或  skip_render: ["*.html", "temp/**"]
 skip_render: null
+
+# 新建文章时的默认文件名格式（hexo new 命令使用）
+# :title.md → 文章标题作为文件名
 new_post_name: ":title.md"
+
+# 新建文章时的默认布局（post = 普通文章，draft = 草稿，page = 页面）
 default_layout: post
+
+# 是否将文章标题和分类名自动转换为首字母大写（英文标题有用）
 titlecase: false
+
+# 外部链接设置
 external_link:
+  # 是否为外部链接添加 target="_blank" 和 rel="noopener"
   enable: true
+  # 应用范围：site = 全站，post = 仅文章
   field: site
+  # 不添加外部链接处理的域名（多个用逗号分隔）
   exclude: ""
+
+# 文件名大小写转换：0 = 不转换，1 = 小写，2 = 大写
 filename_case: 0
+
+# 是否渲染草稿（hexo generate 时是否包含 _drafts 中的文件）
 render_drafts: false
+
+# 是否为文章启用资源文件夹（文章同名目录存放图片等资源）
 post_asset_folder: true
+
+# 是否使用相对路径（通常保持 false）
 relative_link: false
+
+# 是否允许生成未来日期的文章（true = 可以预发布）
 future: true
+
+# -------------------- 代码高亮 --------------------
+# 使用 highlight.js 还是 prismjs（二选一，当前使用 highlight.js）
 syntax_highlighter: highlight.js
+
 highlight:
+  # 是否显示行号
   line_number: true
+  # 是否自动检测语言（false 时需手动指定代码块语言）
   auto_detect: false
+  # 替换 tab 为指定字符串（留空则不替换）
   tab_replace: ""
+  # 是否用 <div> 包裹代码块（方便自定义样式）
   wrap: true
-  hljs: false
+  # 是否为 true 则生成 hljs-* CSS 类名（匹配 highlight.js CDN 主题）
+  # 必须为 true，否则代码高亮 CDN CSS 样式无法匹配
+  hljs: true
+
 prismjs:
+  # 是否预处理代码块
   preprocess: true
+  # 是否显示行号
   line_number: true
+  # 替换 tab 为指定字符串
   tab_replace: ""
+
+# -------------------- 首页分页 --------------------
 index_generator:
+  # 生成首页的路径（空字符串 = 根路径）
   path: ""
+  # 首页每页显示的文章数
   per_page: 9
+  # 文章排序方式：-date = 按日期倒序（最新在前），date = 正序
   order_by: "-date"
+
+# 默认分类（文章没有指定分类时自动归入此分类）
 default_category: uncategorized
+
+# 分类别名映射（用于将分类名映射为不同名称）
+# 示例：category_map: { "JavaScript": "JS", "Machine Learning": "ML" }
 category_map: null
+
+# 标签别名映射（同上）
 tag_map: null
+
+# 是否在页面中生成 <meta name="generator" content="Hexo"> 标签
 meta_generator: true
+
+# -------------------- 日期格式 --------------------
+# 日期显示格式。YYYY = 4位年份，MM = 2位月份，DD = 2位日期
 date_format: YYYY-MM-DD
+
+# 时间显示格式。HH = 小时，mm = 分钟，ss = 秒
 time_format: HH:mm:ss
+
+# 文章更新时间来源：mtime = 文件修改时间，date = 手动设置
 updated_option: mtime
+
+# -------------------- 分页 --------------------
+# 分类/标签等归档页面每页显示的文章数
 per_page: 9
+# 分页 URL 的前缀（/page/2/ → 第二页）
 pagination_dir: page
+
+# -------------------- 包含/排除/忽略 --------------------
+# include: 指定需要处理的文件（即使不在 source_dir 中）
 include: null
+# exclude: 指定不需要处理的文件
 exclude: null
+# ignore: 指定完全忽略的目录（不参与任何处理）
 ignore: null
+
+# -------------------- 主题 --------------------
+# 当前使用的主题名称（对应 themes/ 目录下的文件夹名）
 theme: card-deck
+
+# -------------------- 搜索 --------------------
+# 搜索功能配置（需要安装 hexo-generator-search 插件）
+# 如果不需要搜索功能，可以删除此段
 search:
+  # 生成的搜索数据文件路径
   path: search.json
+  # 搜索范围：post = 仅文章，page = 仅页面，all = 全部
   field: all
+  # 是否索引全文内容（false = 仅索引标题和摘要）
   content: true
 
+# -------------------- 部署设置 --------------------
+# 部署方式配置。支持 ftpsync、git、rsync、ftp 等。
+# type: 部署插件类型（需先安装对应的 hexo-deployer-* 插件）
+# host: FTP 主机地址
+# user: FTP 用户名
+# pass: FTP 密码
+# remote: 远程服务器目录（通常是 /wwwroot 或 /）
+# port: FTP 端口（默认 21）
 deploy:
-  type: ftpsync
-  host: hk2.panel.net.cn # 主机地址
-  user: s1301039 # 用户名
-  pass: lc965745 #FTP密码
-  remote: /wwwroot #上传到空间的指定目录。默认为/，通常为/wwwroot/
-  port: 21 #端口，默认为21
+  type: ''
+  host: ''
+  user: ''
+  pass: ''
+  remote: ''
+  port: 21
