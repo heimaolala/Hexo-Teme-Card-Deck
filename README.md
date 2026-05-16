@@ -8,15 +8,17 @@
 
 ## 效果预览
 
-| 首页 | 文章卡牌 |
-|------|---------|
-| ![首页](./screenshots/首页.png) | ![文章卡牌](./screenshots/文章部分.png) |
+首页
+![首页](./screenshots/首页.png)
 
-| 文章内部 | 筹码游戏 |
-|---------|---------|
-| ![文章内部](./screenshots/文章内部.png) | ![筹码游戏](./screenshots/小游戏.png) |
+文章卡牌
+![文章卡牌](./screenshots/文章部分.png)
 
----
+文章内部
+![文章内部](./screenshots/文章内部.png)
+
+筹码游戏
+![筹码游戏](./screenshots/小游戏.png)
 
 ## 目录
 
