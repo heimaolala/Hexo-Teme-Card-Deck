@@ -1,0 +1,50 @@
+<!-- _partial/nav-deck.ejs -->
+<% var pos = typeof position !== 'undefined' ? position : 'top'; %>
+<% var suits = theme.nav_suits || { '首页': { sym: '&#9824;', color: '#2D2A26' }, '文章': { sym: '&#9830;', color: '#E8783B' }, '分类': { sym: '&#9827;', color: '#2D2A26' }, '标签': { sym: '&#9830;', color: '#D64045' }, '存档': { sym: '&#9829;', color: '#D64045' }, '友链': { sym: '&#9822;', color: '#5B8C7A' }, '关于': { sym: '&#9730;', color: '#E8783B' } }; %>
+<% var currentUrl = url_for(page.path); %>
+<nav class="nav-deck nav-deck--<%= pos %>" <% if (pos === 'top') { %>id="nav-deck-top"<% } else { %>id="nav-deck-bottom"<% } %>>
+  <div class="nav-deck__inner">
+    <a href="/" class="nav-deck__logo" title="<%= config.title %>">
+      <span class="nav-deck__suit">&#127154;</span>
+      <span class="nav-deck__title"><%= config.title %></span>
+    </a>
+
+    <ul class="nav-deck__cards">
+      <% var i = 0; for (var name in theme.menu) { %>
+        <% var link = theme.menu[name]; var s = suits[name] || { sym: '&#9824;', color: '#2D2A26' }; var linkUrl = url_for(link); %>
+        <% var isActive = (is_home() && link === '/') || (!is_home() && link !== '/' && currentUrl.indexOf(linkUrl) === 0); %>
+        <% if (name === '首页') { %>
+          <!-- Two separate cards: 首页 (stage1) + 文章 (stage2) -->
+          <li class="nav-card <%= isActive ? 'nav-card--active' : '' %>" style="--nav-index: <%= i %>;">
+            <a href="<%= linkUrl %>" class="nav-card__link" data-nav="首页">
+              <span class="nav-card__rank"><%- s.sym %></span>
+              <span class="nav-card__label">首页</span>
+            </a>
+          </li>
+          <% i++; %>
+          <li class="nav-card" style="--nav-index: <%= i %>;">
+            <a href="<%= linkUrl %>" class="nav-card__link" data-nav="文章">
+              <span class="nav-card__rank"><%- (suits['文章'] || {sym:'&#9830;'}).sym %></span>
+              <span class="nav-card__label"><%= theme.nav ? theme.nav.article || '文章' : '文章' %></span>
+            </a>
+          </li>
+        <% } else { %>
+          <li class="nav-card <%= isActive ? 'nav-card--active' : '' %>" style="--nav-index: <%= i %>;">
+            <a href="<%= linkUrl %>" class="nav-card__link" data-nav="<%= name %>">
+              <span class="nav-card__rank"><%- s.sym %></span>
+              <span class="nav-card__label"><%= name %></span>
+            </a>
+          </li>
+        <% } %>
+      <% i++; } %>
+
+      <!-- Search card -->
+      <li class="nav-search">
+        <button class="nav-search__toggle" id="search-toggle-<%= pos %>" title="<%= theme.search.search_tooltip || theme.search.button_tooltip || '搜索' %>">
+          <span class="nav-search__toggle-icon">&#9906;</span>
+          <span class="nav-search__toggle-label"><%= theme.nav.search_label || theme.search.button_label || '搜索' %></span>
+        </button>
+      </li>
+    </ul>
+  </div>
+</nav>

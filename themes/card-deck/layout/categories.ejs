@@ -1,0 +1,22 @@
+<!-- categories.ejs - Category listing -->
+<% var suits = ['&#9824;', '&#9829;', '&#9830;', '&#9827;']; %>
+<div class="categories-page">
+  <header class="categories-page__header">
+    <h1 class="categories-page__title">分类</h1>
+  </header>
+  <div class="categories-page__list">
+    <% var i = 0; site.categories.each(function(cat) { %>
+      <a href="<%= url_for(cat.path) %>" class="category-item">
+        <span class="category-item__rank"><%- suits[i % 4] %></span>
+        <span class="category-item__name"><%= cat.name %></span>
+        <span class="category-item__count"><%= cat.posts.length %> 篇</span>
+        <span class="category-item__corner"><%- suits[(i + 2) % 4] %></span>
+      </a>
+    <% i++; }) %>
+  </div>
+
+  <footer class="static-page__footer">
+    <a href="/" class="back-home-btn"><span class="back-home-btn__icon">&#9664;</span><span>返回首页</span></a>
+    <a href="javascript:history.back()" class="back-btn"><span class="back-btn__icon">&#8617;</span><span>返回上一页</span></a>
+  </footer>
+</div>

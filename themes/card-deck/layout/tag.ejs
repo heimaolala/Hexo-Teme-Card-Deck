@@ -1,0 +1,24 @@
+<!-- tag.ejs - Individual tag page -->
+<% var t = site.tags.findOne({name: page.tag}); %>
+<div class="tag-page">
+  <header class="tag-page__header">
+    <span class="tag-page__icon">&#9826;</span>
+    <h1 class="tag-page__title"><%= page.tag %></h1>
+    <span class="tag-page__count"><%= t.posts.length %> 篇</span>
+  </header>
+  <div class="article-deck__grid">
+    <% page.posts.each(function(post) { %>
+      <%- partial('_partial/article-card', { post: post }) %>
+    <% }) %>
+  </div>
+  <% if (page.total > 1) { %>
+  <nav class="article-deck__pagination">
+    <%- partial('_partial/pagination', { page: page }) %>
+  </nav>
+  <% } %>
+
+  <footer class="static-page__footer">
+    <a href="/" class="back-home-btn"><span class="back-home-btn__icon">&#9664;</span><span>返回首页</span></a>
+    <a href="javascript:history.back()" class="back-btn"><span class="back-btn__icon">&#8617;</span><span>返回上一页</span></a>
+  </footer>
+</div>

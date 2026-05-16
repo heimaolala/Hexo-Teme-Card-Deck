@@ -1,0 +1,142 @@
+<!-- post.ejs - Article page -->
+<div class="post-layout">
+<aside class="article-sidebar article-sidebar--left">
+  <!-- 新闻 -->
+  <% if (theme.news) { %>
+  <div class="article-sidebar__section">
+    <h3 class="article-sidebar__title">
+      <span class="article-sidebar__title-icon">&#9830;</span>
+      <span><%= (theme.sidebar && theme.sidebar.news_title) || '新闻' %></span>
+    </h3>
+    <p class="article-sidebar__news"><%= theme.news %></p>
+  </div>
+  <% } %>
+
+  <!-- 最新文章 -->
+  <div class="article-sidebar__section">
+    <h3 class="article-sidebar__title">
+      <span class="article-sidebar__title-icon">&#9824;</span>
+      <span><%= (theme.sidebar && theme.sidebar.recent_title) || '最新文章' %></span>
+    </h3>
+    <ul class="article-sidebar__posts">
+      <% site.posts.sort('date', -1).limit((theme.sidebar && theme.sidebar.recent_posts_count) || 3).each(function(post) { %>
+        <li>
+          <a href="<%= url_for(post.path) %>" class="article-sidebar__post-link">
+            <span class="article-sidebar__post-title"><%= post.title %></span>
+            <span class="article-sidebar__post-date"><%= date(post.date, 'YYYY-MM-DD') %></span>
+          </a>
+        </li>
+      <% }) %>
+    </ul>
+  </div>
+
+  <!-- 联系 -->
+  <div class="article-sidebar__section">
+    <h3 class="article-sidebar__title">
+      <span class="article-sidebar__title-icon">&#9829;</span>
+      <span><%= (theme.sidebar && theme.sidebar.contact_title) || '联系' %></span>
+    </h3>
+    <div class="article-sidebar__links">
+      <% if (theme.social) { %>
+        <% for (var key in theme.social) { %>
+          <% var s = theme.social[key]; %>
+          <a href="<%= s.url %>" class="article-sidebar__link" target="_blank" rel="noopener">
+            <span class="article-sidebar__link-icon">
+              <% if (s.icon === 'github') { %><i class="fab fa-github"></i><% } %>
+              <% if (s.icon === 'mail') { %><i class="fas fa-envelope"></i><% } %>
+            </span>
+            <span class="article-sidebar__link-label"><%= key %></span>
+          </a>
+        <% } %>
+      <% } %>
+    </div>
+  </div>
+</aside>
+<div class="post-layout__main">
+<article id="post-<%= page._id %>" class="post-page">
+  <header class="post-page__header">
+    <h1 class="post-page__title"><%= page.title %></h1>
+    <div class="post-page__meta">
+      <time class="post-page__date" datetime="<%= date(page.date, 'YYYY-MM-DD') %>">
+        <i class="far fa-calendar"></i>
+        <%= date(page.date, 'YYYY-MM-DD') %>
+      </time>
+      <% if (theme.article.readtime) { %>
+      <span class="post-page__readtime">
+        <i class="far fa-clock"></i>
+        <%= Math.ceil(page.content.length / 500) %> min
+      </span>
+      <% } %>
+      <% if (page.updated && theme.article.update_time) { %>
+      <span class="post-page__updated">
+        <i class="fas fa-pencil-alt"></i>
+        <%= date(page.updated, 'YYYY-MM-DD') %>
+      </span>
+      <% } %>
+    </div>
+    <% if (page.tags && page.tags.length) { %>
+    <div class="post-page__tags">
+      <% page.tags.each(function(tag) { %>
+        <a href="<%= url_for(tag.path) %>" class="tag-badge"><%= tag.name %></a>
+      <% }) %>
+    </div>
+    <% } %>
+  </header>
+
+  <div class="post-page__content">
+    <%- page.content %>
+  </div>
+
+  <% if (page.categories && page.categories.length) { %>
+  <div class="post-page__categories">
+    <span class="post-page__categories-label"><%= (theme.post && theme.post.category_label) || '分类:' %></span>
+    <% page.categories.each(function(cat) { %>
+      <a href="<%= url_for(cat.path) %>" class="cat-link"><%= cat.name %></a>
+    <% }) %>
+  </div>
+  <% } %>
+
+  <% if (theme.comment && theme.comment.enable) { %>
+  <div class="post-page__comments" id="comments">
+    <% if (theme.comment.type === 'changyan') { %>
+    <div id="SOHUCS" sid="<%= page._id %>"></div>
+    <script>
+      (function() {
+        var appid = '<%= theme.comment.app_id %>';
+        var conf = '<%= theme.comment.conf %>';
+        var width = window.innerWidth || document.documentElement.clientWidth;
+        if (width < 960) { window.document.write('<script src="https://cy-cdn.kuaizhan.com/upload/changyan.js?appid=' + appid + '&conf=' + conf + '"><\/script>'); }
+        else { window.document.write('<script src="https://changyan.sohu.com/upload/changyan.js?appid=' + appid + '&conf=' + conf + '"><\/script>'); }
+      })();
+    </script>
+    <% } %>
+  </div>
+  <% } %>
+
+  <footer class="post-page__footer">
+    <a href="/" class="back-home-btn" title="<%= (theme.nav && theme.nav.back_home) || '返回首页' %>">
+      <span class="back-home-btn__icon">&#9664;</span>
+      <span><%= (theme.nav && theme.nav.back_home) || '返回首页' %></span>
+    </a>
+    <a href="javascript:history.back()" class="back-btn" title="<%= (theme.nav && theme.nav.back_previous) || '返回上一页' %>">
+      <span class="back-btn__icon">&#8617;</span>
+      <span><%= (theme.nav && theme.nav.back_previous) || '返回上一页' %></span>
+    </a>
+  </footer>
+</article>
+</div>
+<% var tocContent = toc(page.content, { list_number: false, max_depth: 3 }); %>
+<% if (tocContent && tocContent.trim().length > 20) { %>
+<aside class="post-toc">
+  <h3 class="post-toc__title">
+    <span class="post-toc__title-icon">&#9776;</span>
+    <span><%= (theme.post && theme.post.toc_title) || '目录' %></span>
+  </h3>
+  <div class="post-toc__list"><%- tocContent %></div>
+</aside>
+<button class="post-top-btn" id="toc-to-top" title="返回顶部">
+  <span class="post-top-btn__arrow">&#9650;</span>
+  <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+</button>
+<% } %>
+</div>

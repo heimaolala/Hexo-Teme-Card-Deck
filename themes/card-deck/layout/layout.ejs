@@ -1,0 +1,99 @@
+<!-- layout.ejs - Base wrapper -->
+<!DOCTYPE html>
+<html lang="<%= config.language || 'zh-CN' %>">
+<%- partial('_partial/head') %>
+<body>
+  <!-- Top navbar (desktop deck position) -->
+  <%- partial('_partial/nav-deck', { position: 'top' }) %>
+
+  <!-- Main content area -->
+  <main id="main-content" class="main-content">
+    <%- body %>
+  </main>
+
+  <!-- Bottom navbar (hand position - hidden initially, shown on scroll) -->
+  <%- partial('_partial/nav-deck', { position: 'bottom' }) %>
+
+  <!-- Search overlay -->
+  <div class="search-overlay" id="search-overlay">
+    <div class="search-overlay__inner">
+      <div class="search-overlay__head">
+        <input type="text" class="search-overlay__input" id="search-overlay-input" placeholder="<%= theme.search ? theme.search.placeholder : '搜索文章...' %>">
+        <button class="search-overlay__close" id="search-close">&times;</button>
+      </div>
+      <div class="search-overlay__results" id="search-overlay-results"></div>
+    </div>
+  </div>
+
+  <!-- Footer (included inside stages on homepage) -->
+  <% if (!is_home()) { %>
+  <%- partial('_partial/footer') %>
+  <% } %>
+
+  <!-- Immediate nav state — prevent flash on page load -->
+  <script>
+    (function(){
+      var topNav = document.getElementById('nav-deck-top');
+      var btmNav = document.getElementById('nav-deck-bottom');
+      var isHome = <%= is_home() %>;
+      if (!isHome) {
+        if (btmNav) btmNav.style.display = 'none';
+      } else {
+        // Restore stage from sessionStorage (survives refresh)
+        var isPagination = /^\/page\/\d+\//.test(window.location.pathname);
+        var savedStage = null;
+        try { savedStage = sessionStorage.getItem('blog_current_stage'); } catch (_) {}
+        if (isPagination || savedStage === 'articles') {
+          if (topNav) topNav.classList.add('nav-deck--hidden');
+          if (btmNav) {
+            btmNav.classList.add('nav-deck--visible');
+            // Remove active from bottom nav 首页 — we're on homepage
+            var btmActive = btmNav.querySelector('.nav-card--active');
+            if (btmActive) btmActive.classList.remove('nav-card--active');
+          }
+          var homePage = document.getElementById('home-page');
+          if (homePage) homePage.scrollTop = window.innerHeight;
+        } else if (window.scrollY > window.innerHeight * 0.6) {
+          if (topNav) topNav.classList.add('nav-deck--hidden');
+          if (btmNav) btmNav.classList.add('nav-deck--visible');
+        }
+      }
+    })();
+  </script>
+
+  <!-- Theme config for JS -->
+  <script>
+    window.THEME_CONFIG = {
+      game: <%- JSON.stringify(theme.game || {}) %>,
+      search: <%- JSON.stringify(theme.search || {}) %>,
+      code: <%- JSON.stringify(theme.code || {}) %>,
+      nav: <%- JSON.stringify(theme.nav || {}) %>,
+    };
+  </script>
+
+  <!-- Scripts -->
+  <script src="<%= url_for('/js/main.js') %>"></script>
+
+  <!-- MathJax for LaTeX formulas -->
+  <script>
+    MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']],
+        processEscapes: true,
+      },
+      options: {
+        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
+      },
+    };
+  </script>
+  <script id="MathJax-script" async src="<%= theme.cdn ? theme.cdn.mathjax : 'https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js' %>"></script>
+
+  <!-- Highlighting done by Hexo at build time (hljs: true), CSS theme in head -->
+
+  <!-- Busuanzi -->
+  <% if (theme.busuanzi) { %>
+  <script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+  <% } %>
+</body>
+</html>

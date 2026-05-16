@@ -1,0 +1,31 @@
+<!-- archive.ejs - Archive page -->
+<div class="archive-page">
+  <header class="archive-page__header">
+    <h1 class="archive-page__title">存档</h1>
+    <span class="archive-page__count"><%= site.posts.length %> 篇文章</span>
+  </header>
+  <div class="archive-page__list">
+    <% var suits = ['&#9824;', '&#9829;', '&#9830;', '&#9827;']; var year = 0; var idx = 0; %>
+    <% site.posts.sort('date', -1).each(function(post) { %>
+      <% var postYear = date(post.date, 'YYYY'); %>
+      <% if (postYear !== year) { %>
+        <% year = postYear; idx = 0; %>
+        <div class="archive-year">
+          <span class="archive-year__icon">&#9824;</span>
+          <h2 class="archive-year__label"><%= year %></h2>
+        </div>
+      <% } %>
+      <a href="<%= url_for(post.path) %>" class="archive-item">
+        <span class="archive-item__suit"><%- suits[idx % 4] %></span>
+        <span class="archive-item__date"><%= date(post.date, 'MM-DD') %></span>
+        <span class="archive-item__title"><%= post.title %></span>
+        <span class="archive-item__corner"><%- suits[(idx + 1) % 4] %></span>
+      </a>
+    <% idx++; }) %>
+  </div>
+
+  <footer class="static-page__footer">
+    <a href="/" class="back-home-btn"><span class="back-home-btn__icon">&#9664;</span><span>返回首页</span></a>
+    <a href="javascript:history.back()" class="back-btn"><span class="back-btn__icon">&#8617;</span><span>返回上一页</span></a>
+  </footer>
+</div>

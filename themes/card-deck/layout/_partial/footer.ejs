@@ -1,0 +1,29 @@
+<!-- _partial/footer.ejs -->
+<footer class="site-footer">
+  <div class="site-footer__inner">
+    <div class="site-footer__social">
+      <% if (theme.social) { %>
+        <% for (var name in theme.social) { %>
+          <a href="<%= theme.social[name].url %>"
+             class="site-footer__social-link"
+             target="_blank" rel="noopener"
+             title="<%= name %>">
+            <i class="fab fa-<%= theme.social[name].icon %>"></i>
+          </a>
+        <% } %>
+      <% } %>
+    </div>
+    <div class="site-footer__copyright">
+      <span>&copy; <%= date(Date.now(), 'YYYY') %></span>
+      <span class="site-footer__sep">·</span>
+      <span><%- (theme.footer && theme.footer.credit) || 'Powered by <a href="https://hexo.io" target="_blank">Hexo</a> &amp; Card Deck' %></span>
+    </div>
+    <% if (theme.busuanzi) { %>
+    <div class="site-footer__stats">
+      <span id="busuanzi_container_site_uv">&#128065; <span id="busuanzi_value_site_uv"></span></span>
+      <span class="site-footer__sep">·</span>
+      <span id="busuanzi_container_site_pv">&#128213; <span id="busuanzi_value_site_pv"></span></span>
+    </div>
+    <% } %>
+  </div>
+</footer>

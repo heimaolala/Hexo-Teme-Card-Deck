@@ -1,0 +1,71 @@
+<!-- _partial/pagination.ejs -->
+<% if (page.total > 1) { %>
+<%
+  // Derive pagination base from prev/next link (Hexo guaranteed correct)
+  // e.g. prev_link 'page/1/'      → base = '/'
+  // e.g. prev_link '/tags/xxx/page/1/' → base = '/tags/xxx/'
+  var base = '/';
+  var ref = page.prev_link || page.next_link || '';
+  if (ref) {
+    var stripped = ref.replace(/page\/\d+\/?$/, '');
+    if (stripped) {
+      base = stripped.charAt(0) === '/' ? stripped : '/' + stripped;
+    }
+  }
+%>
+<div class="pagination">
+  <% if (page.prev) { %>
+    <a href="<%= url_for(page.prev_link) %>" class="pagination__btn pagination__btn--prev">&#9664;</a>
+  <% } %>
+
+  <% var total = page.total; var current = page.current; %>
+
+  <% if (total <= 6) { %>
+    <!-- Show all pages -->
+    <% for (var p = 1; p <= total; p++) { %>
+      <a href="<%= url_for(p === 1 ? base : base + 'page/' + p + '/') %>"
+         class="pagination__num <%= p === current ? 'pagination__num--active' : '' %>"><%= p %></a>
+    <% } %>
+  <% } else { %>
+    <!-- First 3 -->
+    <% for (var p = 1; p <= 3; p++) { %>
+      <a href="<%= url_for(p === 1 ? base : base + 'page/' + p + '/') %>"
+         class="pagination__num <%= p === current ? 'pagination__num--active' : '' %>"><%= p %></a>
+    <% } %>
+
+    <!-- Gap -->
+    <% if (current > 4) { %>
+      <span class="pagination__dots">...</span>
+    <% } else if (current === 4) { %>
+      <a href="<%= url_for(base + 'page/4/') %>"
+         class="pagination__num">4</a>
+    <% } %>
+
+    <!-- Show current page if in the middle -->
+    <% if (current > 3 && current <= total - 3) { %>
+      <% if (current > 4 && current < total - 3) { %>
+        <a href="<%= url_for(base + 'page/' + current + '/') %>"
+           class="pagination__num pagination__num--active"><%= current %></a>
+      <% } %>
+    <% } %>
+
+    <!-- Gap before last 3 -->
+    <% if (current < total - 3) { %>
+      <span class="pagination__dots">...</span>
+    <% } else if (current === total - 3) { %>
+      <a href="<%= url_for(base + 'page/' + (total - 3) + '/') %>"
+         class="pagination__num"><%= total - 3 %></a>
+    <% } %>
+
+    <!-- Last 3 -->
+    <% for (var p = total - 2; p <= total; p++) { %>
+      <a href="<%= url_for(base + 'page/' + p + '/') %>"
+         class="pagination__num <%= p === current ? 'pagination__num--active' : '' %>"><%= p %></a>
+    <% } %>
+  <% } %>
+
+  <% if (page.next) { %>
+    <a href="<%= url_for(page.next_link) %>" class="pagination__btn pagination__btn--next">&#9654;</a>
+  <% } %>
+</div>
+<% } %>

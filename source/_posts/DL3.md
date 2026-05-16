@@ -142,7 +142,6 @@ y_{ij}=\sum_{u=1}^U\sum_{v=1}^Vw_{uv}x_{i-u+1,j-v+1}
 \end{gather}
 $$
 
-
 <img src="DL3/4.png" style="zoom:80%;" />
 
 
@@ -163,27 +162,27 @@ $$
 
 具体的不翻转卷积计算在之前的[ PyTorch 文章中](https://www.heimaolala.top/2025/03/17/pytorch/) 讲到过，这里使用文章中的图片：
 
-<img src="pytorch/2.png" style="zoom:67%;" />
+![](DL3/26.png)
 
 - 
 
-<img src="pytorch/3.png" style="zoom: 67%;" />
+<img src="DL3/27.png" style="zoom: 67%;" />
 
 - 
 
-<img src="pytorch/4.png" style="zoom: 67%;" />
+<img src="DL3/28.png" style="zoom: 67%;" />
 
 - 
 
-<img src="pytorch/5.png" style="zoom: 67%;" />
+<img src="DL3/29.png" style="zoom: 67%;" />
 
 - 
 
-<img src="pytorch/6.png" style="zoom: 67%;" />
+<img src="DL3/30.png" style="zoom: 67%;" />
 
 - 
 
-<img src="pytorch/7.png" style="zoom:67%;" />
+<img src="DL3/31.png" style="zoom:67%;" />
 
 **各种参数下的二维卷积：**
 

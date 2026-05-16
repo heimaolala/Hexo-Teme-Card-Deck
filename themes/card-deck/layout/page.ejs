@@ -1,0 +1,15 @@
+<!-- page.ejs - Static pages (about, links, etc.) -->
+<article class="static-page">
+  <header class="static-page__header">
+    <h1 class="static-page__title"><%= page.title %></h1>
+  </header>
+  <div class="static-page__content">
+    <%- page.content %>
+  </div>
+  <footer class="static-page__footer">
+    <a href="/" class="back-home-btn" title="返回首页">
+      <span class="back-home-btn__icon">&#9664;</span>
+      <span>返回首页</span>
+    </a>
+  </footer>
+</article>

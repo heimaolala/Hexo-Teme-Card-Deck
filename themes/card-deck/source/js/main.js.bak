@@ -1,0 +1,1952 @@
+/**
+ * Card Deck Theme — Interactive Card System
+ *
+ * Core interactions:
+ * - Personal card fan-out → settle
+ * - Nav deck: top (desktop deck) → bottom (hand) on scroll
+ * - Article card scroll reveal
+ * - Card draw animation (click → fly to center → navigate)
+ * - Page reveal (new page load from card draw)
+ * - Return animation (back navigation)
+ * - Home shuffle
+ */
+
+(function () {
+  'use strict';
+
+  // ── DOM refs ──────────────────────────────────────────
+  const navTop = document.getElementById('nav-deck-top');
+  const navBottom = document.getElementById('nav-deck-bottom');
+  const personalDeck = document.getElementById('personal-deck-section');
+  const mainContent = document.getElementById('main-content');
+  const isHome = !!personalDeck;
+
+  // ── State ─────────────────────────────────────────────
+  let navVisible = true;
+  let personalCardsSettled = false;
+
+  // ── Personal Cards Fan-Out ────────────────────────────
+  function setupPersonalCards() {
+    if (!personalDeck) return;
+
+    var cards = personalDeck.querySelectorAll('.personal-card');
+    var cardsContainer = personalDeck.querySelector('.personal-deck__cards');
+
+    if (!cards.length) return;
+
+    // Let fan-out animation complete and STAY in fan position
+    // (no settled grid — cards remain fanned out permanently)
+    var totalAnimationTime = (cards.length - 1) * 100 + 800; // delay + duration
+    setTimeout(function () {
+      personalCardsSettled = true;
+
+      // Animate divider in
+      var divider = personalDeck.querySelector('.personal-deck__divider');
+      if (divider) {
+        divider.style.animation = 'fadeIn 0.6s ease forwards';
+      }
+    }, totalAnimationTime + 200);
+  }
+
+  // ── Nav Deck: Top → Bottom Transition ─────────────────
+  function setupNavScroll() {
+    if (!navBottom) return;
+
+    // On non-home pages: keep top nav, hide bottom nav (no hand position)
+    if (!isHome) {
+      navBottom.style.display = 'none';
+      return;
+    }
+
+    // Homepage: staged reveal based on scroll
+    var homePage = document.getElementById('home-page');
+    var articlesStage = homePage ? homePage.querySelector('.home-stage--articles') : null;
+    var scrollHost = homePage && document.body.classList.contains('home-locked') ? homePage : window;
+    var ticking = false;
+
+    function updateNavVisibility() {
+      var homeScroll = homePage ? homePage.scrollTop : 0;
+      var windowHeight = window.innerHeight;
+
+      if (homeScroll > windowHeight * 0.6) {
+        // At stage 2: bottom nav, top hidden
+        if (navTop) navTop.classList.add('nav-deck--hidden');
+        navBottom.classList.add('nav-deck--visible');
+      } else {
+        // At stage 1: top nav, bottom hidden
+        if (navTop) navTop.classList.remove('nav-deck--hidden');
+        navBottom.classList.remove('nav-deck--visible');
+      }
+
+      ticking = false;
+    }
+
+    scrollHost.addEventListener('scroll', function () {
+      if (!ticking) {
+        requestAnimationFrame(updateNavVisibility);
+        ticking = true;
+      }
+    }, { passive: true });
+
+    // Also listen on article stage internal scroll
+    if (articlesStage) {
+      articlesStage.addEventListener('scroll', function () {
+        if (!ticking) {
+          requestAnimationFrame(updateNavVisibility);
+          ticking = true;
+        }
+      }, { passive: true });
+    }
+
+    updateNavVisibility();
+  }
+
+  // Mark active nav item on both top and bottom
+  function syncActiveNav() {
+    var currentPath = window.location.pathname;
+    if (currentPath !== '/') currentPath = currentPath.replace(/\/$/, '');
+
+    // Also treat pagination pages as "home" for nav active purposes
+    var isHomeOrPagination = currentPath === '/' || /\/page\/\d+$/.test(currentPath);
+
+    var allNavLinks = document.querySelectorAll('.nav-card__link');
+    allNavLinks.forEach(function (link) {
+      var href = link.getAttribute('href');
+      var card = link.closest('.nav-card');
+      if (!card) return;
+
+      // Home link matches root OR pagination
+      var match;
+      if (href === '/' && isHomeOrPagination) {
+        match = true;
+      } else if (href === currentPath) {
+        match = true;
+      } else if (href !== '/' && currentPath.indexOf(href) === 0) {
+        match = true;
+      } else {
+        match = false;
+      }
+
+      if (match) {
+        card.classList.add('nav-card--active');
+      } else {
+        card.classList.remove('nav-card--active');
+      }
+    });
+
+    // On homepage: bottom nav 首页 should NOT be picked up
+    if (isHome && navBottom) {
+      var btmHome = navBottom.querySelector('.nav-card--active');
+      if (btmHome) btmHome.classList.remove('nav-card--active');
+    }
+  }
+
+  // ── Scroll Reveal ─────────────────────────────────────
+  function setupScrollReveal() {
+    if (!('IntersectionObserver' in window)) return;
+
+    var revealables = document.querySelectorAll(
+      '.article-card, .archive-year, .category-item, .tag-cloud-item'
+    );
+
+    if (!revealables.length) return;
+
+    // Assign stagger index to each element, resetting per container
+    var staggerIndex = 0;
+    var lastContainer = null;
+    revealables.forEach(function (el) {
+      var container = el.closest('.article-deck__grid, .archive-page__list, .categories-page__list, .tags-page__cloud');
+      if (container !== lastContainer) {
+        staggerIndex = 0;
+        lastContainer = container;
+      }
+      // Tag cloud items appear faster (15ms stagger), others 50ms
+      var delay = el.classList.contains('tag-cloud-item') ? staggerIndex * 15 : staggerIndex * 50;
+      el.style.setProperty('--reveal-delay', delay + 'ms');
+      el.classList.add('scroll-reveal');
+      staggerIndex++;
+    });
+
+    var observer = new IntersectionObserver(
+      function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            var el = entry.target;
+            el.classList.add('scroll-reveal--visible');
+            observer.unobserve(el);
+          }
+        });
+      },
+      {
+        threshold: 0.1,
+        rootMargin: '0px 0px -20px 0px',
+      }
+    );
+
+    revealables.forEach(function (el) {
+      observer.observe(el);
+    });
+  }
+
+  // ── Card Draw Animation ───────────────────────────────
+  function setupCardDraw() {
+    // Intercept ALL internal link clicks → card draw animation
+    document.addEventListener('click', function (e) {
+      var link = e.target.closest('a');
+      if (!link) return;
+
+      var href = link.getAttribute('href');
+      if (!href || href === '#' || href.startsWith('javascript:')) return;
+
+      // Only intercept internal links (same origin)
+      if (href.startsWith('http') && href.indexOf(location.hostname) === -1) return;
+
+      // Don't intercept anchor links on same page
+      if (href.startsWith('#') || (href.indexOf('#') > -1 && href.indexOf(location.pathname) === 0)) return;
+
+      // Don't intercept if already on that page
+      var linkPath = href.replace(location.origin, '').split('#')[0];
+      if (linkPath === location.pathname) return;
+
+      e.preventDefault();
+
+      // Find the closest card-like element for the animation origin
+      var sourceEl = link.closest('.article-card, .nav-card, .category-item, .archive-item, .tag-cloud-item') || link;
+      var rect = sourceEl.getBoundingClientRect();
+
+      try {
+        sessionStorage.setItem('cardInFlight', JSON.stringify({
+          href: href,
+          rect: { top: rect.top, left: rect.left, width: rect.width, height: rect.height },
+          scrollY: window.scrollY,
+        }));
+        sessionStorage.setItem('cardStack', JSON.stringify(
+          (JSON.parse(sessionStorage.getItem('cardStack') || '[]')).concat([{
+            href: href,
+            rect: { top: rect.top, left: rect.left, width: rect.width, height: rect.height },
+          }])
+        ));
+      } catch (_) {}
+
+      createCardDrawAnimation(sourceEl, rect, function () {
+        window.location.href = href;
+      });
+    });
+  }
+
+  function randomPlayingCard() {
+    var suits = [
+      { symbol: '&#9824;', color: '#2D2A26' },  // ♠
+      { symbol: '&#9829;', color: '#D64045' },  // ♥
+      { symbol: '&#9830;', color: '#D64045' },  // ♦
+      { symbol: '&#9827;', color: '#2D2A26' },  // ♣
+    ];
+    var ranks = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+    var suit = suits[Math.floor(Math.random() * 4)];
+    var rank = ranks[Math.floor(Math.random() * 13)];
+
+    // 5% chance of Joker
+    if (Math.random() < 0.05) {
+      return { rank: '&#9730;', suit: { symbol: '&#9730;', color: '#E8783B' }, isJoker: true };
+    }
+
+    return { rank: rank, suit: suit, isJoker: false };
+  }
+
+  function createCardDrawAnimation(sourceEl, rect, onComplete) {
+    // Overlay
+    var overlay = document.createElement('div');
+    overlay.className = 'card-draw-overlay';
+    overlay.style.position = 'fixed';
+    overlay.style.inset = '0';
+    overlay.style.zIndex = '200';
+    overlay.style.background = 'rgba(45,42,38,0)';
+    overlay.style.transition = 'background 0.5s ease';
+    overlay.style.pointerEvents = 'none';
+    document.body.appendChild(overlay);
+
+    // Pick random playing card
+    var card = randomPlayingCard();
+    var cardW = 260;
+    var cardH = 370;
+
+    // Render clean playing card face
+    var rankHTML = '<div style="font-size:1.8rem;font-weight:700;color:' + card.suit.color + ';line-height:1;">' +
+      card.rank + '</div>' +
+      '<div style="font-size:1.6rem;color:' + card.suit.color + ';line-height:1;">' +
+      card.suit.symbol + '</div>';
+    var faceHTML =
+      '<div style="display:flex;flex-direction:column;height:100%;padding:12px;box-sizing:border-box;' +
+      'font-family:Georgia,serif;">' +
+      '<div>' + rankHTML + '</div>' +
+      '<div style="flex:1;display:flex;align-items:center;justify-content:center;font-size:5rem;' +
+      'color:' + card.suit.color + ';opacity:0.7;">' +
+      card.suit.symbol + '</div>' +
+      '<div style="align-self:flex-end;transform:rotate(180deg);">' + rankHTML + '</div>' +
+      '</div>';
+
+    // Flying card proxy
+    var proxy = document.createElement('div');
+    proxy.style.position = 'fixed';
+    proxy.style.top = (rect.top + rect.height / 2 - cardH / 2) + 'px';
+    proxy.style.left = (rect.left + rect.width / 2 - cardW / 2) + 'px';
+    proxy.style.width = cardW + 'px';
+    proxy.style.height = cardH + 'px';
+    proxy.style.borderRadius = '10px';
+    proxy.style.background = '#fff';
+    proxy.style.border = '1px solid #E8E4DE';
+    proxy.style.boxShadow = '0 20px 60px rgba(45,42,38,0.18)';
+    proxy.style.zIndex = '201';
+    proxy.style.overflow = 'hidden';
+    proxy.style.opacity = '1';
+    proxy.style.transition =
+      'top 0.45s cubic-bezier(0.34,1.56,0.64,1), ' +
+      'left 0.45s cubic-bezier(0.34,1.56,0.64,1), ' +
+      'width 0.4s cubic-bezier(0.4,0,0.2,1) 0.5s, ' +
+      'height 0.4s cubic-bezier(0.4,0,0.2,1) 0.5s, ' +
+      'border-radius 0.4s ease 0.5s, ' +
+      'opacity 0.35s ease 1.0s';
+    proxy.innerHTML = faceHTML;
+    overlay.appendChild(proxy);
+
+    // Force layout
+    proxy.offsetHeight;
+
+    // Phase 1: fly to center
+    var centerTop = window.innerHeight / 2 - cardH / 2;
+    var centerLeft = window.innerWidth / 2 - cardW / 2;
+
+    requestAnimationFrame(function () {
+      proxy.style.top = centerTop + 'px';
+      proxy.style.left = centerLeft + 'px';
+      overlay.style.background = 'rgba(45,42,38,0.12)';
+    });
+
+    // Phase 2: expand proportionally past short edge until long edge touches
+    // Short edge touch → fade starts. Long edge touch → fully transparent.
+    var viewW = window.innerWidth;
+    var viewH = window.innerHeight;
+    var scaleW = viewW / cardW;
+    var scaleH = viewH / cardH;
+    var scaleShort = Math.min(scaleW, scaleH);
+    var scaleLong = Math.max(scaleW, scaleH);
+
+    // Final card size: long edge fills viewport (other edge extends beyond, clipped by overlay)
+    var finalW = cardW * scaleLong;
+    var finalH = cardH * scaleLong;
+    var finalTop = (viewH - finalH) / 2;
+    var finalLeft = (viewW - finalW) / 2;
+
+    // Fraction of expansion where short edge touches → fade starts there
+    var expandDuration = 750; // ms for full expansion
+    var fadeDelay = expandDuration * ((scaleShort - 1) / (scaleLong - 1));
+    var fadeDuration = expandDuration - fadeDelay;
+
+    // Save fade timing for page reveal on target side
+    try {
+      sessionStorage.setItem('cardFadeStart', JSON.stringify({ delay: 500 + fadeDelay, duration: fadeDuration }));
+    } catch (_) {}
+
+    setTimeout(function () {
+      proxy.style.top = finalTop + 'px';
+      proxy.style.left = finalLeft + 'px';
+      proxy.style.width = finalW + 'px';
+      proxy.style.height = finalH + 'px';
+      proxy.style.borderRadius = '0';
+      proxy.style.transition =
+        'top ' + expandDuration + 'ms cubic-bezier(0.4,0,0.2,1), ' +
+        'left ' + expandDuration + 'ms cubic-bezier(0.4,0,0.2,1), ' +
+        'width ' + expandDuration + 'ms cubic-bezier(0.4,0,0.2,1), ' +
+        'height ' + expandDuration + 'ms cubic-bezier(0.4,0,0.2,1), ' +
+        'border-radius ' + expandDuration + 'ms ease, ' +
+        'opacity ' + fadeDuration + 'ms ease ' + fadeDelay + 'ms';
+      overlay.style.background = 'rgba(45,42,38,0.22)';
+
+      // Trigger opacity fade: set target to 0, transition delay handles timing
+      proxy.style.opacity = '0';
+    }, 500);
+
+    // Navigate after card fully fades
+    var totalMs = 500 + expandDuration + 100;
+    setTimeout(function () {
+      if (onComplete) onComplete();
+    }, totalMs);
+  }
+
+  // ── Page Reveal (on load from card draw) ──────────────
+  function checkCardInFlight() {
+    var cardData, fadeTiming;
+    try {
+      cardData = JSON.parse(sessionStorage.getItem('cardInFlight'));
+      fadeTiming = JSON.parse(sessionStorage.getItem('cardFadeStart'));
+      sessionStorage.removeItem('cardInFlight');
+      sessionStorage.removeItem('cardFadeStart');
+    } catch (_) {
+      return;
+    }
+
+    if (!cardData) return;
+
+    // Don't play reveal on home page (the fan-out already handles it)
+    if (isHome) return;
+
+    // Coordinate: page fades in as the flying card fades out
+    // The card starts fading at `fadeTiming.delay` ms (relative to its start)
+    // We're already on the new page, so calculate remaining delay
+    var pageFadeDelay = Math.max(0, fadeTiming ? fadeTiming.delay - 200 : 0);
+    var pageFadeDuration = fadeTiming ? fadeTiming.duration : 500;
+
+    if (mainContent) {
+      mainContent.style.opacity = '0';
+      mainContent.style.transform = 'scale(0.98)';
+      mainContent.style.transition = 'none';
+      mainContent.offsetHeight;
+
+      setTimeout(function () {
+        mainContent.style.transition =
+          'opacity ' + pageFadeDuration + 'ms cubic-bezier(0.4,0,0.2,1), ' +
+          'transform ' + pageFadeDuration + 'ms cubic-bezier(0.4,0,0.2,1)';
+        mainContent.style.opacity = '1';
+        mainContent.style.transform = 'scale(1)';
+      }, pageFadeDelay);
+    }
+  }
+
+  // ── Return Animation (back navigation) ────────────────
+  function setupReturnDetection() {
+    // Detect back/forward navigation
+    window.addEventListener('pageshow', function (e) {
+      if (e.persisted) {
+        // Coming back via bfcache — the "return card" experience
+        var cardStack;
+        try {
+          cardStack = JSON.parse(sessionStorage.getItem('cardStack') || '[]');
+        } catch (_) {
+          cardStack = [];
+        }
+
+        if (cardStack.length > 0) {
+          // Pop the last entry (we're returning from it)
+          cardStack.pop();
+          try {
+            sessionStorage.setItem('cardStack', JSON.stringify(cardStack));
+          } catch (_) {}
+        }
+
+        // Brief return animation
+        if (mainContent) {
+          mainContent.style.opacity = '0';
+          mainContent.style.transform = 'scale(0.95)';
+          mainContent.style.transition = 'none';
+          mainContent.offsetHeight;
+          requestAnimationFrame(function () {
+            mainContent.style.transition =
+              'opacity 0.4s cubic-bezier(0.19,1,0.22,1), transform 0.4s cubic-bezier(0.19,1,0.22,1)';
+            mainContent.style.opacity = '1';
+            mainContent.style.transform = 'scale(1)';
+          });
+        }
+      }
+    });
+  }
+
+  // ── Home Shuffle (clicking "Home" or logo) ────────────
+  function setupShuffle() {
+    // Intercept home clicks
+    document.addEventListener('click', function (e) {
+      var homeLink = e.target.closest('[data-nav="首页"], .nav-deck__logo, .back-home-btn');
+      if (!homeLink) return;
+
+      var href = homeLink.getAttribute('href');
+      if (!href) {
+        // .back-home-btn or .nav-deck__logo might not have href
+        href = '/';
+      }
+
+      // Only shuffle if already on home page
+      if (window.location.pathname === '/' || window.location.pathname === '') {
+        e.preventDefault();
+        triggerShuffle();
+      }
+      // If not on home, let normal navigation happen (with card draw animation)
+    });
+  }
+
+  function triggerShuffle() {
+    var cards = document.querySelectorAll('.article-card');
+    if (!cards.length) return;
+
+    // Clear card stack for fresh home state
+    try {
+      sessionStorage.removeItem('cardStack');
+    } catch (_) {}
+
+    // Play shuffle: each card does a quick shake, then we scroll to top
+    cards.forEach(function (card, i) {
+      card.style.animation =
+        'cardShuffle 0.5s ' +
+        'cubic-bezier(0.4, 0, 0.2, 1) ' +
+        i * 0.03 +
+        's both';
+    });
+
+    // Scroll to top to see personal cards again
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    // Re-trigger personal card fan-out
+    if (personalDeck && personalCardsSettled) {
+      var personalCards = personalDeck.querySelectorAll('.personal-card');
+      personalCards.forEach(function (card) {
+        card.style.animation = 'none';
+        card.offsetHeight; // force reflow
+        card.style.animation =
+          'cardFanOut 0.8s cubic-bezier(0.19,1,0.22,1) forwards';
+        card.style.animationDelay = 'calc(var(--fan-index) * 0.1s)';
+      });
+    }
+
+    // Clear article card animations after shuffle
+    setTimeout(function () {
+      cards.forEach(function (card) {
+        card.style.animation = '';
+      });
+    }, 800);
+  }
+
+  // ── Reset personal cards on scroll back to top ────────
+  function setupFanReset() {
+    if (!personalDeck) return;
+
+    var observer = new IntersectionObserver(
+      function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting && personalCardsSettled) {
+            // Personal deck is visible again — could re-fan here
+            // For now, keep settled state
+          }
+        });
+      },
+      { threshold: 0.5 }
+    );
+
+    observer.observe(personalDeck);
+  }
+
+  // ── Stage Switch with Nav Fly Animation ────────────────
+  function setupStageButtons() {
+    var homePage = document.getElementById('home-page');
+    if (!homePage) return;
+
+    document.body.classList.add('home-locked');
+
+    var STAGE_KEY = 'blog_current_stage';
+    var savedStage = null;
+    try { savedStage = sessionStorage.getItem(STAGE_KEY); } catch (_) {}
+
+    var isPagination = /\/page\/\d+\//.test(window.location.pathname);
+    if (savedStage === 'articles' || isPagination) {
+      homePage.scrollTop = window.innerHeight;
+    }
+
+    var busyStage = false;
+    var viewH = window.innerHeight;
+
+    function setStage(stage) {
+      try { sessionStorage.setItem(STAGE_KEY, stage); } catch (_) {}
+    }
+
+    function animateNavPile(dir) {
+      var fromNav = document.getElementById(dir === 'down' ? 'nav-deck-top' : 'nav-deck-bottom');
+      var toNav = document.getElementById(dir === 'down' ? 'nav-deck-bottom' : 'nav-deck-top');
+      if (!fromNav || !toNav) return;
+
+      var fromInner = fromNav.querySelector('.nav-deck__inner');
+      var fromRect = fromInner.getBoundingClientRect();
+      var toInner = toNav.querySelector('.nav-deck__inner');
+      var toRect = getTargetRect(toNav, toInner);
+      var viewW = window.innerWidth;
+
+      // Pile position: right side of the screen, a visible card stack
+      var pileW = 72;
+      var pileH = 100;
+      var pileX = viewW - pileW - 36;
+      var pileY = fromRect.top + (fromRect.height - pileH) / 2;
+
+      // Create pile proxy
+      var pile = document.createElement('div');
+      pile.style.cssText =
+        'position:fixed;z-index:300;pointer-events:none;' +
+        'left:' + fromRect.left + 'px;top:' + fromRect.top + 'px;' +
+        'width:' + fromRect.width + 'px;height:' + fromRect.height + 'px;' +
+        'transition:all 0.35s cubic-bezier(0.4,0,0.2,1);';
+      document.body.appendChild(pile);
+
+      // Stacked card layers with better styling
+      var suits = ['&#9824;', '&#9829;', '&#9830;', '&#9827;'];
+      var colors = ['#2D2A26', '#D64045', '#D64045', '#2D2A26'];
+      for (var l = 0; l < 4; l++) {
+        var card = document.createElement('div');
+        card.style.cssText =
+          'position:absolute;' +
+          'left:' + (l * 5) + 'px;top:' + (l * 3) + 'px;' +
+          'width:' + (pileW - l * 5) + 'px;height:' + (pileH - l * 3) + 'px;' +
+          'background:#fff;' +
+          'border:2px solid ' + (l === 3 ? '#E8783B' : '#E8E4DE') + ';' +
+          'border-radius:6px;' +
+          'display:flex;align-items:center;justify-content:center;' +
+          'font-size:1.6rem;color:' + colors[l] + ';' +
+          'box-shadow:0 2px 8px rgba(45,42,38,' + (0.08 + l * 0.03) + '), 0 0 0 1px rgba(0,0,0,0.03);' +
+          'transition:all 0.35s cubic-bezier(0.4,0,0.2,1);';
+        card.innerHTML = suits[l];
+        pile.appendChild(card);
+      }
+
+      // Hide both source AND target during animation
+      fromInner.style.opacity = '0';
+      fromInner.style.transition = 'opacity 0.2s ease';
+      toInner.style.opacity = '0';
+
+      // Phase 1: pack into a visible card stack on the right
+      requestAnimationFrame(function () {
+        pile.style.left = pileX + 'px';
+        pile.style.top = pileY + 'px';
+        pile.style.width = pileW + 'px';
+        pile.style.height = pileH + 'px';
+      });
+
+      // Phase 2: pile slides with page — slower, longer
+      setTimeout(function () {
+        var targetY = toRect.top + (toRect.height - pileH) / 2;
+        pile.style.top = targetY + 'px';
+        pile.style.transition = 'all 0.55s cubic-bezier(0.33,1,0.68,1)';
+      }, 250);
+
+      // Phase 3: expand AFTER scroll completes (scrollDuration=700 + delay=250 = 950ms)
+      var innerCards = pile.querySelectorAll('div');
+      setTimeout(function () {
+        pile.style.left = toRect.left + 'px';
+        pile.style.top = toRect.top + 'px';
+        pile.style.width = toRect.width + 'px';
+        pile.style.height = toRect.height + 'px';
+        innerCards.forEach(function (c) { c.style.opacity = '0'; });
+      }, 1000);
+
+      // Show real nav after expansion
+      setTimeout(function () {
+        if (dir === 'down') {
+          if (navTop) navTop.classList.add('nav-deck--hidden');
+          navBottom.classList.add('nav-deck--visible');
+        } else {
+          if (navTop) navTop.classList.remove('nav-deck--hidden');
+          navBottom.classList.remove('nav-deck--visible');
+        }
+        fromInner.style.opacity = '';
+        toInner.style.opacity = '';
+        pile.style.opacity = '0';
+        setTimeout(function () { pile.remove(); }, 200);
+      }, 1150);
+    }
+
+    function getTargetRect(toNav, toInner) {
+      var wasHidden = toNav.classList.contains('nav-deck--hidden');
+      var wasVisible = toNav.classList.contains('nav-deck--visible');
+      toNav.classList.remove('nav-deck--hidden');
+      toNav.classList.add('nav-deck--visible');
+      toNav.offsetHeight;
+      var r = toInner.getBoundingClientRect();
+      if (wasHidden) toNav.classList.add('nav-deck--hidden');
+      if (!wasVisible) toNav.classList.remove('nav-deck--visible');
+      return r;
+    }
+
+    function scrollStageTo(targetTop) {
+      busyStage = true;
+      var startTop = homePage.scrollTop;
+      var distance = targetTop - startTop;
+      var scrollDuration = 700;
+      var startTime = null;
+
+      // Phase 1: pack nav into pile first, THEN scroll
+      var dir = targetTop > startTop ? 'down' : 'up';
+      animateNavPile(dir);
+
+      // Delay scroll start to let packing complete
+      setTimeout(function () {
+        function animate(now) {
+          if (!startTime) startTime = now;
+          var elapsed = now - startTime;
+          var progress = Math.min(elapsed / scrollDuration, 1);
+          var ease = progress < 0.5 ? 2 * progress * progress : -1 + (4 - 2 * progress) * progress;
+          homePage.scrollTop = startTop + distance * ease;
+          if (progress < 1) {
+            requestAnimationFrame(animate);
+          } else {
+            busyStage = false;
+          }
+        }
+        requestAnimationFrame(animate);
+      }, 250);
+    }
+
+    // Divider click → scroll to articles (stage 2)
+    var divider = homePage.querySelector('.personal-deck__divider');
+    if (divider) {
+      divider.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        setStage('articles');
+        scrollStageTo(viewH);
+      });
+    }
+
+    // Scroll-up button → smoothly back to personal cards (stage 1)
+    var upBtn = homePage.querySelector('.scroll-up-divider');
+    if (upBtn) {
+      upBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        setStage('home');
+        scrollStageTo(0);
+      });
+    }
+
+    // Bottom nav home click
+    document.addEventListener('click', function (e) {
+      var navHome = e.target.closest('.nav-card__link[data-nav="首页"]');
+      if (!navHome) return;
+
+      var isPagination = /\/page\/\d+\//.test(window.location.pathname);
+      // Only handle if we're on pagination page (need to navigate to root)
+      // or on root page already (just scroll to stage 1)
+      var isRoot = window.location.pathname === '/' || window.location.pathname === '';
+
+      if (!isPagination && !isRoot) return;
+
+      e.preventDefault();
+      e.stopImmediatePropagation();
+
+      if (isPagination) {
+        setStage('home');
+        // Direct navigation through card draw
+        var card = navHome.closest('.nav-card');
+        var rect = card.getBoundingClientRect();
+        createCardDrawAnimation(card, rect, function () {
+          window.location.href = '/';
+        });
+      } else {
+        setStage('home');
+        scrollStageTo(0);
+      }
+    });
+  }
+
+  // ── Search Overlay ─────────────────────────────────────
+  function setupSearch() {
+    var overlay = document.getElementById('search-overlay');
+    var input = document.getElementById('search-overlay-input');
+    var resultsEl = document.getElementById('search-overlay-results');
+    var closeBtn = document.getElementById('search-close');
+    var toggles = document.querySelectorAll('.nav-search__toggle');
+
+    if (!overlay || !input) return;
+
+    var searchData = null;
+
+    // Preload search index on first toggle click
+    var searchLoaded = false;
+    function loadSearch() {
+      if (searchLoaded) return;
+      searchLoaded = true;
+      fetch('/search.json')
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          searchData = data;
+          // Re-trigger search if user already typed
+          input.dispatchEvent(new Event('input'));
+        })
+        .catch(function (err) { console.error('Search index failed:', err); });
+    }
+
+    function openSearch() {
+      loadSearch();
+      overlay.classList.add('search-overlay--open');
+      setTimeout(function () { input.focus(); }, 200);
+    }
+
+    function closeSearch() {
+      overlay.classList.remove('search-overlay--open');
+      input.value = '';
+      resultsEl.innerHTML = '';
+    }
+
+    // Close overlay when clicking a search result
+    overlay.addEventListener('click', function (e) {
+      var link = e.target.closest('.search-overlay__result');
+      if (link) {
+        closeSearch();
+      }
+    });
+
+    toggles.forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        openSearch();
+      });
+    });
+
+    closeBtn.addEventListener('click', closeSearch);
+
+    // Close when clicking outside the card
+    overlay.addEventListener('click', function (e) {
+      if (e.target === overlay) closeSearch();
+    });
+
+    // Close on Escape
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeSearch();
+    });
+
+    input.addEventListener('input', function () {
+      var q = input.value.trim().toLowerCase();
+      if (!q) {
+        resultsEl.innerHTML = '';
+        return;
+      }
+      if (!searchData) {
+        resultsEl.innerHTML = '<div class="search-overlay__empty">索引加载中...</div>';
+        return;
+      }
+
+      function str(v) {
+        if (typeof v === 'string') return v.toLowerCase();
+        if (Array.isArray(v)) return v.join(' ').toLowerCase();
+        return '';
+      }
+
+      var scored = [];
+      for (var i = 0; i < searchData.length; i++) {
+        var item = searchData[i];
+        var t = str(item.title);
+        var c = str(item.content);
+        var cats = str(item.categories);
+        var tags = str(item.tags);
+        var score = 0;
+        if (t.indexOf(q) !== -1) score += 100;
+        if (cats.indexOf(q) !== -1) score += 75;
+        if (tags.indexOf(q) !== -1) score += 75;
+        if (c.indexOf(q) !== -1) score += 10;
+        if (score > 0) {
+          item._score = score;
+          scored.push(item);
+        }
+      }
+      scored.sort(function (a, b) { return b._score - a._score; });
+
+      if (scored.length === 0) {
+        resultsEl.innerHTML = '<div class="search-overlay__empty">没有找到相关文章</div>';
+        return;
+      }
+
+      var qq = input.value.trim();
+      var escaped = qq.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      var qRegex = escaped ? new RegExp('(' + escaped + ')', 'gi') : null;
+
+      function highlight(text) {
+        if (!qRegex) return text;
+        return text.replace(qRegex, '<mark class="search-highlight">$1</mark>');
+      }
+
+      var html = '';
+      for (var j = 0; j < Math.min(scored.length, 15); j++) {
+        var r = scored[j];
+        var title = r.title || '';
+        var content = str(r.content || '').replace(/<[^>]*>/g, '');
+        var cats = Array.isArray(r.categories) ? r.categories.join('、') : (r.categories || '');
+        var tags = Array.isArray(r.tags) ? r.tags.join('、') : (r.tags || '');
+
+        var titleHtml = highlight(title);
+
+        var snippetHtml = '';
+        var ci = content.toLowerCase().indexOf(q);
+        if (ci !== -1) {
+          var start = Math.max(0, ci - 10);
+          var end = Math.min(content.length, ci + qq.length + 10);
+          var raw = content.substring(start, end);
+          var snippet = (start > 0 ? '...' : '') + raw + (end < content.length ? '...' : '');
+          snippetHtml = '<span class="search-overlay__snippet">' + highlight(snippet) + '</span>';
+        }
+
+        var metaHtml = '';
+        if (cats && cats.toLowerCase().indexOf(q) !== -1) {
+          metaHtml += '<span class="search-overlay__meta">分类：' + highlight(cats) + '</span>';
+        }
+        if (tags && tags.toLowerCase().indexOf(q) !== -1) {
+          metaHtml += '<span class="search-overlay__meta">标签：' + highlight(tags) + '</span>';
+        }
+
+        html += '<a href="' + r.url + '" class="search-overlay__result">' +
+          '<span class="search-overlay__result-title">' + titleHtml + '</span>' +
+          metaHtml +
+          snippetHtml +
+          '</a>';
+      }
+      resultsEl.innerHTML = html;
+    });
+  }
+
+  // ── Chip Flip ─────────────────────────────────────────
+  function setupChipFlip() {
+    var denoms = [
+      { v: "1",   w: 30 },
+      { v: "5",   w: 25 },
+      { v: "10",  w: 18 },
+      { v: "25",  w: 12 },
+      { v: "50",  w: 8 },
+      { v: "100", w: 5 },
+      { v: "500", w: 2 },
+    ];
+    var totalW = denoms.reduce(function (s, d) { return s + d.w; }, 0);
+    function randomDenom() {
+      var r = Math.random() * totalW;
+      for (var i = 0; i < denoms.length; i++) {
+        r -= denoms[i].w;
+        if (r <= 0) return denoms[i].v;
+      }
+      return denoms[0].v;
+    }
+
+    var scoreEl = document.getElementById("chip-score-value");
+    var chipValues = new Map();
+    document.querySelectorAll(".chip").forEach(function (c) { chipValues.set(c, null); });
+
+    function updateScore() {
+      var t = 0;
+      chipValues.forEach(function (v) { if (v !== null) t += parseInt(v, 10); });
+      if (scoreEl) {
+        scoreEl.textContent = t;
+        scoreEl.style.transform = "scale(1.3)";
+        setTimeout(function () { scoreEl.style.transform = "scale(1)"; }, 200);
+      }
+    }
+
+    var busyChips = new WeakSet();
+
+    document.addEventListener("click", function (e) {
+      var chip = e.target.closest(".chip");
+      if (!chip) return;
+      e.preventDefault();
+      if (busyChips.has(chip)) return;
+      var wasFlipped = chip.classList.contains("chip--flipped");
+      if (!wasFlipped) {
+        busyChips.add(chip);
+        chip.classList.add("chip--lift");
+        setTimeout(function () { chip.classList.add("chip--flipped"); }, 250);
+        setTimeout(function () {
+          var val = chip.querySelector(".chip__val");
+          var newVal = randomDenom();
+          if (val) val.textContent = newVal;
+          chipValues.set(chip, newVal);
+          updateScore();
+          chip.classList.remove("chip--flipped");
+        }, 600);
+        setTimeout(function () {
+          chip.classList.remove("chip--lift");
+          busyChips.delete(chip);
+        }, 900);
+      } else {
+        chip.classList.remove("chip--flipped");
+        var valEl = chip.querySelector(".chip__val");
+        var v = valEl ? valEl.textContent : "0";
+        chipValues.set(chip, v);
+        updateScore();
+      }
+    });
+  }
+
+/**
+ * Card Deck Theme — Interactive Card System
+ *
+ * Core interactions:
+ * - Personal card fan-out → settle
+ * - Nav deck: top (desktop deck) → bottom (hand) on scroll
+ * - Article card scroll reveal
+ * - Card draw animation (click → fly to center → navigate)
+ * - Page reveal (new page load from card draw)
+ * - Return animation (back navigation)
+ * - Home shuffle
+ */
+
+(function () {
+  'use strict';
+
+  // ── DOM refs ──────────────────────────────────────────
+  const navTop = document.getElementById('nav-deck-top');
+  const navBottom = document.getElementById('nav-deck-bottom');
+  const personalDeck = document.getElementById('personal-deck-section');
+  const mainContent = document.getElementById('main-content');
+  const isHome = !!personalDeck;
+
+  // ── State ─────────────────────────────────────────────
+  let navVisible = true;
+  let personalCardsSettled = false;
+
+  // ── Personal Cards Fan-Out ────────────────────────────
+  function setupPersonalCards() {
+    if (!personalDeck) return;
+
+    var cards = personalDeck.querySelectorAll('.personal-card');
+    var cardsContainer = personalDeck.querySelector('.personal-deck__cards');
+
+    if (!cards.length) return;
+
+    // Let fan-out animation complete and STAY in fan position
+    // (no settled grid — cards remain fanned out permanently)
+    var totalAnimationTime = (cards.length - 1) * 100 + 800; // delay + duration
+    setTimeout(function () {
+      personalCardsSettled = true;
+
+      // Animate divider in
+      var divider = personalDeck.querySelector('.personal-deck__divider');
+      if (divider) {
+        divider.style.animation = 'fadeIn 0.6s ease forwards';
+      }
+    }, totalAnimationTime + 200);
+  }
+
+  // ── Nav Deck: Top → Bottom Transition ─────────────────
+  function setupNavScroll() {
+    if (!navBottom) return;
+
+    // On non-home pages: keep top nav, hide bottom nav (no hand position)
+    if (!isHome) {
+      navBottom.style.display = 'none';
+      return;
+    }
+
+    // Homepage: staged reveal based on scroll
+    var homePage = document.getElementById('home-page');
+    var articlesStage = homePage ? homePage.querySelector('.home-stage--articles') : null;
+    var scrollHost = homePage && document.body.classList.contains('home-locked') ? homePage : window;
+    var ticking = false;
+
+    function updateNavVisibility() {
+      var homeScroll = homePage ? homePage.scrollTop : 0;
+      var windowHeight = window.innerHeight;
+
+      if (homeScroll > windowHeight * 0.6) {
+        // At stage 2: bottom nav, top hidden
+        if (navTop) navTop.classList.add('nav-deck--hidden');
+        navBottom.classList.add('nav-deck--visible');
+      } else {
+        // At stage 1: top nav, bottom hidden
+        if (navTop) navTop.classList.remove('nav-deck--hidden');
+        navBottom.classList.remove('nav-deck--visible');
+      }
+
+      ticking = false;
+    }
+
+    scrollHost.addEventListener('scroll', function () {
+      if (!ticking) {
+        requestAnimationFrame(updateNavVisibility);
+        ticking = true;
+      }
+    }, { passive: true });
+
+    // Also listen on article stage internal scroll
+    if (articlesStage) {
+      articlesStage.addEventListener('scroll', function () {
+        if (!ticking) {
+          requestAnimationFrame(updateNavVisibility);
+          ticking = true;
+        }
+      }, { passive: true });
+    }
+
+    updateNavVisibility();
+  }
+
+  // Mark active nav item on both top and bottom
+  function syncActiveNav() {
+    var currentPath = window.location.pathname;
+    if (currentPath !== '/') currentPath = currentPath.replace(/\/$/, '');
+
+    // Also treat pagination pages as "home" for nav active purposes
+    var isHomeOrPagination = currentPath === '/' || /\/page\/\d+$/.test(currentPath);
+
+    var allNavLinks = document.querySelectorAll('.nav-card__link');
+    allNavLinks.forEach(function (link) {
+      var href = link.getAttribute('href');
+      var card = link.closest('.nav-card');
+      if (!card) return;
+
+      // Home link matches root OR pagination
+      var match;
+      if (href === '/' && isHomeOrPagination) {
+        match = true;
+      } else if (href === currentPath) {
+        match = true;
+      } else if (href !== '/' && currentPath.indexOf(href) === 0) {
+        match = true;
+      } else {
+        match = false;
+      }
+
+      if (match) {
+        card.classList.add('nav-card--active');
+      } else {
+        card.classList.remove('nav-card--active');
+      }
+    });
+
+    // On homepage: bottom nav 首页 should NOT be picked up
+    if (isHome && navBottom) {
+      var btmHome = navBottom.querySelector('.nav-card--active');
+      if (btmHome) btmHome.classList.remove('nav-card--active');
+    }
+  }
+
+  // ── Scroll Reveal ─────────────────────────────────────
+  function setupScrollReveal() {
+    if (!('IntersectionObserver' in window)) return;
+
+    var revealables = document.querySelectorAll(
+      '.article-card, .archive-year, .category-item, .tag-cloud-item'
+    );
+
+    if (!revealables.length) return;
+
+    // Assign stagger index to each element, resetting per container
+    var staggerIndex = 0;
+    var lastContainer = null;
+    revealables.forEach(function (el) {
+      var container = el.closest('.article-deck__grid, .archive-page__list, .categories-page__list, .tags-page__cloud');
+      if (container !== lastContainer) {
+        staggerIndex = 0;
+        lastContainer = container;
+      }
+      // Tag cloud items appear faster (15ms stagger), others 50ms
+      var delay = el.classList.contains('tag-cloud-item') ? staggerIndex * 15 : staggerIndex * 50;
+      el.style.setProperty('--reveal-delay', delay + 'ms');
+      el.classList.add('scroll-reveal');
+      staggerIndex++;
+    });
+
+    var observer = new IntersectionObserver(
+      function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            var el = entry.target;
+            el.classList.add('scroll-reveal--visible');
+            observer.unobserve(el);
+          }
+        });
+      },
+      {
+        threshold: 0.1,
+        rootMargin: '0px 0px -20px 0px',
+      }
+    );
+
+    revealables.forEach(function (el) {
+      observer.observe(el);
+    });
+  }
+
+  // ── Card Draw Animation ───────────────────────────────
+  function setupCardDraw() {
+    // Intercept ALL internal link clicks → card draw animation
+    document.addEventListener('click', function (e) {
+      var link = e.target.closest('a');
+      if (!link) return;
+
+      var href = link.getAttribute('href');
+      if (!href || href === '#' || href.startsWith('javascript:')) return;
+
+      // Only intercept internal links (same origin)
+      if (href.startsWith('http') && href.indexOf(location.hostname) === -1) return;
+
+      // Don't intercept anchor links on same page
+      if (href.startsWith('#') || (href.indexOf('#') > -1 && href.indexOf(location.pathname) === 0)) return;
+
+      // Don't intercept if already on that page
+      var linkPath = href.replace(location.origin, '').split('#')[0];
+      if (linkPath === location.pathname) return;
+
+      e.preventDefault();
+
+      // Find the closest card-like element for the animation origin
+      var sourceEl = link.closest('.article-card, .nav-card, .category-item, .archive-item, .tag-cloud-item') || link;
+      var rect = sourceEl.getBoundingClientRect();
+
+      try {
+        sessionStorage.setItem('cardInFlight', JSON.stringify({
+          href: href,
+          rect: { top: rect.top, left: rect.left, width: rect.width, height: rect.height },
+          scrollY: window.scrollY,
+        }));
+        sessionStorage.setItem('cardStack', JSON.stringify(
+          (JSON.parse(sessionStorage.getItem('cardStack') || '[]')).concat([{
+            href: href,
+            rect: { top: rect.top, left: rect.left, width: rect.width, height: rect.height },
+          }])
+        ));
+      } catch (_) {}
+
+      createCardDrawAnimation(sourceEl, rect, function () {
+        window.location.href = href;
+      });
+    });
+  }
+
+  function randomPlayingCard() {
+    var suits = [
+      { symbol: '&#9824;', color: '#2D2A26' },  // ♠
+      { symbol: '&#9829;', color: '#D64045' },  // ♥
+      { symbol: '&#9830;', color: '#D64045' },  // ♦
+      { symbol: '&#9827;', color: '#2D2A26' },  // ♣
+    ];
+    var ranks = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+    var suit = suits[Math.floor(Math.random() * 4)];
+    var rank = ranks[Math.floor(Math.random() * 13)];
+
+    // 5% chance of Joker
+    if (Math.random() < 0.05) {
+      return { rank: '&#9730;', suit: { symbol: '&#9730;', color: '#E8783B' }, isJoker: true };
+    }
+
+    return { rank: rank, suit: suit, isJoker: false };
+  }
+
+  function createCardDrawAnimation(sourceEl, rect, onComplete) {
+    // Overlay
+    var overlay = document.createElement('div');
+    overlay.className = 'card-draw-overlay';
+    overlay.style.position = 'fixed';
+    overlay.style.inset = '0';
+    overlay.style.zIndex = '200';
+    overlay.style.background = 'rgba(45,42,38,0)';
+    overlay.style.transition = 'background 0.5s ease';
+    overlay.style.pointerEvents = 'none';
+    document.body.appendChild(overlay);
+
+    // Pick random playing card
+    var card = randomPlayingCard();
+    var cardW = 260;
+    var cardH = 370;
+
+    // Render clean playing card face
+    var rankHTML = '<div style="font-size:1.8rem;font-weight:700;color:' + card.suit.color + ';line-height:1;">' +
+      card.rank + '</div>' +
+      '<div style="font-size:1.6rem;color:' + card.suit.color + ';line-height:1;">' +
+      card.suit.symbol + '</div>';
+    var faceHTML =
+      '<div style="display:flex;flex-direction:column;height:100%;padding:12px;box-sizing:border-box;' +
+      'font-family:Georgia,serif;">' +
+      '<div>' + rankHTML + '</div>' +
+      '<div style="flex:1;display:flex;align-items:center;justify-content:center;font-size:5rem;' +
+      'color:' + card.suit.color + ';opacity:0.7;">' +
+      card.suit.symbol + '</div>' +
+      '<div style="align-self:flex-end;transform:rotate(180deg);">' + rankHTML + '</div>' +
+      '</div>';
+
+    // Flying card proxy
+    var proxy = document.createElement('div');
+    proxy.style.position = 'fixed';
+    proxy.style.top = (rect.top + rect.height / 2 - cardH / 2) + 'px';
+    proxy.style.left = (rect.left + rect.width / 2 - cardW / 2) + 'px';
+    proxy.style.width = cardW + 'px';
+    proxy.style.height = cardH + 'px';
+    proxy.style.borderRadius = '10px';
+    proxy.style.background = '#fff';
+    proxy.style.border = '1px solid #E8E4DE';
+    proxy.style.boxShadow = '0 20px 60px rgba(45,42,38,0.18)';
+    proxy.style.zIndex = '201';
+    proxy.style.overflow = 'hidden';
+    proxy.style.opacity = '1';
+    proxy.style.transition =
+      'top 0.45s cubic-bezier(0.34,1.56,0.64,1), ' +
+      'left 0.45s cubic-bezier(0.34,1.56,0.64,1), ' +
+      'width 0.4s cubic-bezier(0.4,0,0.2,1) 0.5s, ' +
+      'height 0.4s cubic-bezier(0.4,0,0.2,1) 0.5s, ' +
+      'border-radius 0.4s ease 0.5s, ' +
+      'opacity 0.35s ease 1.0s';
+    proxy.innerHTML = faceHTML;
+    overlay.appendChild(proxy);
+
+    // Force layout
+    proxy.offsetHeight;
+
+    // Phase 1: fly to center
+    var centerTop = window.innerHeight / 2 - cardH / 2;
+    var centerLeft = window.innerWidth / 2 - cardW / 2;
+
+    requestAnimationFrame(function () {
+      proxy.style.top = centerTop + 'px';
+      proxy.style.left = centerLeft + 'px';
+      overlay.style.background = 'rgba(45,42,38,0.12)';
+    });
+
+    // Phase 2: expand proportionally past short edge until long edge touches
+    // Short edge touch → fade starts. Long edge touch → fully transparent.
+    var viewW = window.innerWidth;
+    var viewH = window.innerHeight;
+    var scaleW = viewW / cardW;
+    var scaleH = viewH / cardH;
+    var scaleShort = Math.min(scaleW, scaleH);
+    var scaleLong = Math.max(scaleW, scaleH);
+
+    // Final card size: long edge fills viewport (other edge extends beyond, clipped by overlay)
+    var finalW = cardW * scaleLong;
+    var finalH = cardH * scaleLong;
+    var finalTop = (viewH - finalH) / 2;
+    var finalLeft = (viewW - finalW) / 2;
+
+    // Fraction of expansion where short edge touches → fade starts there
+    var expandDuration = 750; // ms for full expansion
+    var fadeDelay = expandDuration * ((scaleShort - 1) / (scaleLong - 1));
+    var fadeDuration = expandDuration - fadeDelay;
+
+    // Save fade timing for page reveal on target side
+    try {
+      sessionStorage.setItem('cardFadeStart', JSON.stringify({ delay: 500 + fadeDelay, duration: fadeDuration }));
+    } catch (_) {}
+
+    setTimeout(function () {
+      proxy.style.top = finalTop + 'px';
+      proxy.style.left = finalLeft + 'px';
+      proxy.style.width = finalW + 'px';
+      proxy.style.height = finalH + 'px';
+      proxy.style.borderRadius = '0';
+      proxy.style.transition =
+        'top ' + expandDuration + 'ms cubic-bezier(0.4,0,0.2,1), ' +
+        'left ' + expandDuration + 'ms cubic-bezier(0.4,0,0.2,1), ' +
+        'width ' + expandDuration + 'ms cubic-bezier(0.4,0,0.2,1), ' +
+        'height ' + expandDuration + 'ms cubic-bezier(0.4,0,0.2,1), ' +
+        'border-radius ' + expandDuration + 'ms ease, ' +
+        'opacity ' + fadeDuration + 'ms ease ' + fadeDelay + 'ms';
+      overlay.style.background = 'rgba(45,42,38,0.22)';
+
+      // Trigger opacity fade: set target to 0, transition delay handles timing
+      proxy.style.opacity = '0';
+    }, 500);
+
+    // Navigate after card fully fades
+    var totalMs = 500 + expandDuration + 100;
+    setTimeout(function () {
+      if (onComplete) onComplete();
+    }, totalMs);
+  }
+
+  // ── Page Reveal (on load from card draw) ──────────────
+  function checkCardInFlight() {
+    var cardData, fadeTiming;
+    try {
+      cardData = JSON.parse(sessionStorage.getItem('cardInFlight'));
+      fadeTiming = JSON.parse(sessionStorage.getItem('cardFadeStart'));
+      sessionStorage.removeItem('cardInFlight');
+      sessionStorage.removeItem('cardFadeStart');
+    } catch (_) {
+      return;
+    }
+
+    if (!cardData) return;
+
+    // Don't play reveal on home page (the fan-out already handles it)
+    if (isHome) return;
+
+    // Coordinate: page fades in as the flying card fades out
+    // The card starts fading at `fadeTiming.delay` ms (relative to its start)
+    // We're already on the new page, so calculate remaining delay
+    var pageFadeDelay = Math.max(0, fadeTiming ? fadeTiming.delay - 200 : 0);
+    var pageFadeDuration = fadeTiming ? fadeTiming.duration : 500;
+
+    if (mainContent) {
+      mainContent.style.opacity = '0';
+      mainContent.style.transform = 'scale(0.98)';
+      mainContent.style.transition = 'none';
+      mainContent.offsetHeight;
+
+      setTimeout(function () {
+        mainContent.style.transition =
+          'opacity ' + pageFadeDuration + 'ms cubic-bezier(0.4,0,0.2,1), ' +
+          'transform ' + pageFadeDuration + 'ms cubic-bezier(0.4,0,0.2,1)';
+        mainContent.style.opacity = '1';
+        mainContent.style.transform = 'scale(1)';
+      }, pageFadeDelay);
+    }
+  }
+
+  // ── Return Animation (back navigation) ────────────────
+  function setupReturnDetection() {
+    // Detect back/forward navigation
+    window.addEventListener('pageshow', function (e) {
+      if (e.persisted) {
+        // Coming back via bfcache — the "return card" experience
+        var cardStack;
+        try {
+          cardStack = JSON.parse(sessionStorage.getItem('cardStack') || '[]');
+        } catch (_) {
+          cardStack = [];
+        }
+
+        if (cardStack.length > 0) {
+          // Pop the last entry (we're returning from it)
+          cardStack.pop();
+          try {
+            sessionStorage.setItem('cardStack', JSON.stringify(cardStack));
+          } catch (_) {}
+        }
+
+        // Brief return animation
+        if (mainContent) {
+          mainContent.style.opacity = '0';
+          mainContent.style.transform = 'scale(0.95)';
+          mainContent.style.transition = 'none';
+          mainContent.offsetHeight;
+          requestAnimationFrame(function () {
+            mainContent.style.transition =
+              'opacity 0.4s cubic-bezier(0.19,1,0.22,1), transform 0.4s cubic-bezier(0.19,1,0.22,1)';
+            mainContent.style.opacity = '1';
+            mainContent.style.transform = 'scale(1)';
+          });
+        }
+      }
+    });
+  }
+
+  // ── Home Shuffle (clicking "Home" or logo) ────────────
+  function setupShuffle() {
+    // Intercept home clicks
+    document.addEventListener('click', function (e) {
+      var homeLink = e.target.closest('[data-nav="首页"], .nav-deck__logo, .back-home-btn');
+      if (!homeLink) return;
+
+      var href = homeLink.getAttribute('href');
+      if (!href) {
+        // .back-home-btn or .nav-deck__logo might not have href
+        href = '/';
+      }
+
+      // Only shuffle if already on home page
+      if (window.location.pathname === '/' || window.location.pathname === '') {
+        e.preventDefault();
+        triggerShuffle();
+      }
+      // If not on home, let normal navigation happen (with card draw animation)
+    });
+  }
+
+  function triggerShuffle() {
+    var cards = document.querySelectorAll('.article-card');
+    if (!cards.length) return;
+
+    // Clear card stack for fresh home state
+    try {
+      sessionStorage.removeItem('cardStack');
+    } catch (_) {}
+
+    // Play shuffle: each card does a quick shake, then we scroll to top
+    cards.forEach(function (card, i) {
+      card.style.animation =
+        'cardShuffle 0.5s ' +
+        'cubic-bezier(0.4, 0, 0.2, 1) ' +
+        i * 0.03 +
+        's both';
+    });
+
+    // Scroll to top to see personal cards again
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    // Re-trigger personal card fan-out
+    if (personalDeck && personalCardsSettled) {
+      var personalCards = personalDeck.querySelectorAll('.personal-card');
+      personalCards.forEach(function (card) {
+        card.style.animation = 'none';
+        card.offsetHeight; // force reflow
+        card.style.animation =
+          'cardFanOut 0.8s cubic-bezier(0.19,1,0.22,1) forwards';
+        card.style.animationDelay = 'calc(var(--fan-index) * 0.1s)';
+      });
+    }
+
+    // Clear article card animations after shuffle
+    setTimeout(function () {
+      cards.forEach(function (card) {
+        card.style.animation = '';
+      });
+    }, 800);
+  }
+
+  // ── Reset personal cards on scroll back to top ────────
+  function setupFanReset() {
+    if (!personalDeck) return;
+
+    var observer = new IntersectionObserver(
+      function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting && personalCardsSettled) {
+            // Personal deck is visible again — could re-fan here
+            // For now, keep settled state
+          }
+        });
+      },
+      { threshold: 0.5 }
+    );
+
+    observer.observe(personalDeck);
+  }
+
+  // ── Stage Switch with Nav Fly Animation ────────────────
+  function setupStageButtons() {
+    var homePage = document.getElementById('home-page');
+    if (!homePage) return;
+
+    document.body.classList.add('home-locked');
+
+    var STAGE_KEY = 'blog_current_stage';
+    var savedStage = null;
+    try { savedStage = sessionStorage.getItem(STAGE_KEY); } catch (_) {}
+
+    var isPagination = /\/page\/\d+\//.test(window.location.pathname);
+    if (savedStage === 'articles' || isPagination) {
+      homePage.scrollTop = window.innerHeight;
+    }
+
+    var busyStage = false;
+    var viewH = window.innerHeight;
+
+    function setStage(stage) {
+      try { sessionStorage.setItem(STAGE_KEY, stage); } catch (_) {}
+    }
+
+    function animateNavPile(dir) {
+      var fromNav = document.getElementById(dir === 'down' ? 'nav-deck-top' : 'nav-deck-bottom');
+      var toNav = document.getElementById(dir === 'down' ? 'nav-deck-bottom' : 'nav-deck-top');
+      if (!fromNav || !toNav) return;
+
+      var fromInner = fromNav.querySelector('.nav-deck__inner');
+      var fromRect = fromInner.getBoundingClientRect();
+      var toInner = toNav.querySelector('.nav-deck__inner');
+      var toRect = getTargetRect(toNav, toInner);
+      var viewW = window.innerWidth;
+
+      // Pile position: right side of the screen, a visible card stack
+      var pileW = 72;
+      var pileH = 100;
+      var pileX = viewW - pileW - 36;
+      var pileY = fromRect.top + (fromRect.height - pileH) / 2;
+
+      // Create pile proxy
+      var pile = document.createElement('div');
+      pile.style.cssText =
+        'position:fixed;z-index:300;pointer-events:none;' +
+        'left:' + fromRect.left + 'px;top:' + fromRect.top + 'px;' +
+        'width:' + fromRect.width + 'px;height:' + fromRect.height + 'px;' +
+        'transition:all 0.35s cubic-bezier(0.4,0,0.2,1);';
+      document.body.appendChild(pile);
+
+      // Stacked card layers with better styling
+      var suits = ['&#9824;', '&#9829;', '&#9830;', '&#9827;'];
+      var colors = ['#2D2A26', '#D64045', '#D64045', '#2D2A26'];
+      for (var l = 0; l < 4; l++) {
+        var card = document.createElement('div');
+        card.style.cssText =
+          'position:absolute;' +
+          'left:' + (l * 5) + 'px;top:' + (l * 3) + 'px;' +
+          'width:' + (pileW - l * 5) + 'px;height:' + (pileH - l * 3) + 'px;' +
+          'background:#fff;' +
+          'border:2px solid ' + (l === 3 ? '#E8783B' : '#E8E4DE') + ';' +
+          'border-radius:6px;' +
+          'display:flex;align-items:center;justify-content:center;' +
+          'font-size:1.6rem;color:' + colors[l] + ';' +
+          'box-shadow:0 2px 8px rgba(45,42,38,' + (0.08 + l * 0.03) + '), 0 0 0 1px rgba(0,0,0,0.03);' +
+          'transition:all 0.35s cubic-bezier(0.4,0,0.2,1);';
+        card.innerHTML = suits[l];
+        pile.appendChild(card);
+      }
+
+      // Hide both source AND target during animation
+      fromInner.style.opacity = '0';
+      fromInner.style.transition = 'opacity 0.2s ease';
+      toInner.style.opacity = '0';
+
+      // Phase 1: pack into a visible card stack on the right
+      requestAnimationFrame(function () {
+        pile.style.left = pileX + 'px';
+        pile.style.top = pileY + 'px';
+        pile.style.width = pileW + 'px';
+        pile.style.height = pileH + 'px';
+      });
+
+      // Phase 2: pile slides with page — slower, longer
+      setTimeout(function () {
+        var targetY = toRect.top + (toRect.height - pileH) / 2;
+        pile.style.top = targetY + 'px';
+        pile.style.transition = 'all 0.55s cubic-bezier(0.33,1,0.68,1)';
+      }, 250);
+
+      // Phase 3: expand AFTER scroll completes (scrollDuration=700 + delay=250 = 950ms)
+      var innerCards = pile.querySelectorAll('div');
+      setTimeout(function () {
+        pile.style.left = toRect.left + 'px';
+        pile.style.top = toRect.top + 'px';
+        pile.style.width = toRect.width + 'px';
+        pile.style.height = toRect.height + 'px';
+        innerCards.forEach(function (c) { c.style.opacity = '0'; });
+      }, 1000);
+
+      // Show real nav after expansion
+      setTimeout(function () {
+        if (dir === 'down') {
+          if (navTop) navTop.classList.add('nav-deck--hidden');
+          navBottom.classList.add('nav-deck--visible');
+        } else {
+          if (navTop) navTop.classList.remove('nav-deck--hidden');
+          navBottom.classList.remove('nav-deck--visible');
+        }
+        fromInner.style.opacity = '';
+        toInner.style.opacity = '';
+        pile.style.opacity = '0';
+        setTimeout(function () { pile.remove(); }, 200);
+      }, 1150);
+    }
+
+    function getTargetRect(toNav, toInner) {
+      var wasHidden = toNav.classList.contains('nav-deck--hidden');
+      var wasVisible = toNav.classList.contains('nav-deck--visible');
+      toNav.classList.remove('nav-deck--hidden');
+      toNav.classList.add('nav-deck--visible');
+      toNav.offsetHeight;
+      var r = toInner.getBoundingClientRect();
+      if (wasHidden) toNav.classList.add('nav-deck--hidden');
+      if (!wasVisible) toNav.classList.remove('nav-deck--visible');
+      return r;
+    }
+
+    function scrollStageTo(targetTop) {
+      busyStage = true;
+      var startTop = homePage.scrollTop;
+      var distance = targetTop - startTop;
+      var scrollDuration = 700;
+      var startTime = null;
+
+      // Phase 1: pack nav into pile first, THEN scroll
+      var dir = targetTop > startTop ? 'down' : 'up';
+      animateNavPile(dir);
+
+      // Delay scroll start to let packing complete
+      setTimeout(function () {
+        function animate(now) {
+          if (!startTime) startTime = now;
+          var elapsed = now - startTime;
+          var progress = Math.min(elapsed / scrollDuration, 1);
+          var ease = progress < 0.5 ? 2 * progress * progress : -1 + (4 - 2 * progress) * progress;
+          homePage.scrollTop = startTop + distance * ease;
+          if (progress < 1) {
+            requestAnimationFrame(animate);
+          } else {
+            busyStage = false;
+          }
+        }
+        requestAnimationFrame(animate);
+      }, 250);
+    }
+
+    // Divider click → scroll to articles (stage 2)
+    var divider = homePage.querySelector('.personal-deck__divider');
+    if (divider) {
+      divider.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        setStage('articles');
+        scrollStageTo(viewH);
+      });
+    }
+
+    // Scroll-up button → smoothly back to personal cards (stage 1)
+    var upBtn = homePage.querySelector('.scroll-up-divider');
+    if (upBtn) {
+      upBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        setStage('home');
+        scrollStageTo(0);
+      });
+    }
+
+    // Bottom nav home click
+    document.addEventListener('click', function (e) {
+      var navHome = e.target.closest('.nav-card__link[data-nav="首页"]');
+      if (!navHome) return;
+
+      var isPagination = /\/page\/\d+\//.test(window.location.pathname);
+      // Only handle if we're on pagination page (need to navigate to root)
+      // or on root page already (just scroll to stage 1)
+      var isRoot = window.location.pathname === '/' || window.location.pathname === '';
+
+      if (!isPagination && !isRoot) return;
+
+      e.preventDefault();
+      e.stopImmediatePropagation();
+
+      if (isPagination) {
+        setStage('home');
+        // Direct navigation through card draw
+        var card = navHome.closest('.nav-card');
+        var rect = card.getBoundingClientRect();
+        createCardDrawAnimation(card, rect, function () {
+          window.location.href = '/';
+        });
+      } else {
+        setStage('home');
+        scrollStageTo(0);
+      }
+    });
+  }
+
+  // ── Search Overlay ─────────────────────────────────────
+  function setupSearch() {
+    var overlay = document.getElementById('search-overlay');
+    var input = document.getElementById('search-overlay-input');
+    var resultsEl = document.getElementById('search-overlay-results');
+    var closeBtn = document.getElementById('search-close');
+    var toggles = document.querySelectorAll('.nav-search__toggle');
+
+    if (!overlay || !input) return;
+
+    var searchData = null;
+
+    // Preload search index on first toggle click
+    var searchLoaded = false;
+    function loadSearch() {
+      if (searchLoaded) return;
+      searchLoaded = true;
+      fetch('/search.json')
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          searchData = data;
+          // Re-trigger search if user already typed
+          input.dispatchEvent(new Event('input'));
+        })
+        .catch(function (err) { console.error('Search index failed:', err); });
+    }
+
+    function openSearch() {
+      loadSearch();
+      overlay.classList.add('search-overlay--open');
+      setTimeout(function () { input.focus(); }, 200);
+    }
+
+    function closeSearch() {
+      overlay.classList.remove('search-overlay--open');
+      input.value = '';
+      resultsEl.innerHTML = '';
+    }
+
+    // Close overlay when clicking a search result
+    overlay.addEventListener('click', function (e) {
+      var link = e.target.closest('.search-overlay__result');
+      if (link) {
+        closeSearch();
+      }
+    });
+
+    toggles.forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        openSearch();
+      });
+    });
+
+    closeBtn.addEventListener('click', closeSearch);
+
+    // Close when clicking outside the card
+    overlay.addEventListener('click', function (e) {
+      if (e.target === overlay) closeSearch();
+    });
+
+    // Close on Escape
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeSearch();
+    });
+
+    input.addEventListener('input', function () {
+      var q = input.value.trim().toLowerCase();
+      if (!q) {
+        resultsEl.innerHTML = '';
+        return;
+      }
+      if (!searchData) {
+        resultsEl.innerHTML = '<div class="search-overlay__empty">索引加载中...</div>';
+        return;
+      }
+
+      function str(v) {
+        if (typeof v === 'string') return v.toLowerCase();
+        if (Array.isArray(v)) return v.join(' ').toLowerCase();
+        return '';
+      }
+
+      var scored = [];
+      for (var i = 0; i < searchData.length; i++) {
+        var item = searchData[i];
+        var t = str(item.title);
+        var c = str(item.content);
+        var cats = str(item.categories);
+        var tags = str(item.tags);
+        var score = 0;
+        if (t.indexOf(q) !== -1) score += 100;
+        if (cats.indexOf(q) !== -1) score += 75;
+        if (tags.indexOf(q) !== -1) score += 75;
+        if (c.indexOf(q) !== -1) score += 10;
+        if (score > 0) {
+          item._score = score;
+          scored.push(item);
+        }
+      }
+      scored.sort(function (a, b) { return b._score - a._score; });
+
+      if (scored.length === 0) {
+        resultsEl.innerHTML = '<div class="search-overlay__empty">没有找到相关文章</div>';
+        return;
+      }
+
+      var qq = input.value.trim();
+      var escaped = qq.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      var qRegex = escaped ? new RegExp('(' + escaped + ')', 'gi') : null;
+
+      function highlight(text) {
+        if (!qRegex) return text;
+        return text.replace(qRegex, '<mark class="search-highlight">$1</mark>');
+      }
+
+      var html = '';
+      for (var j = 0; j < Math.min(scored.length, 15); j++) {
+        var r = scored[j];
+        var title = r.title || '';
+        var content = str(r.content || '').replace(/<[^>]*>/g, '');
+        var cats = Array.isArray(r.categories) ? r.categories.join('、') : (r.categories || '');
+        var tags = Array.isArray(r.tags) ? r.tags.join('、') : (r.tags || '');
+
+        var titleHtml = highlight(title);
+
+        var snippetHtml = '';
+        var ci = content.toLowerCase().indexOf(q);
+        if (ci !== -1) {
+          var start = Math.max(0, ci - 10);
+          var end = Math.min(content.length, ci + qq.length + 10);
+          var raw = content.substring(start, end);
+          var snippet = (start > 0 ? '...' : '') + raw + (end < content.length ? '...' : '');
+          snippetHtml = '<span class="search-overlay__snippet">' + highlight(snippet) + '</span>';
+        }
+
+        var metaHtml = '';
+        if (cats && cats.toLowerCase().indexOf(q) !== -1) {
+          metaHtml += '<span class="search-overlay__meta">分类：' + highlight(cats) + '</span>';
+        }
+        if (tags && tags.toLowerCase().indexOf(q) !== -1) {
+          metaHtml += '<span class="search-overlay__meta">标签：' + highlight(tags) + '</span>';
+        }
+
+        html += '<a href="' + r.url + '" class="search-overlay__result">' +
+          '<span class="search-overlay__result-title">' + titleHtml + '</span>' +
+          metaHtml +
+          snippetHtml +
+          '</a>';
+      }
+      resultsEl.innerHTML = html;
+    });
+  }
+
+  // ── Chip Flip ─────────────────────────────────────────
+  function setupChipFlip() {
+    var denoms = [
+      { v: '1',   w: 30 },
+      { v: '5',   w: 25 },
+      { v: '10',  w: 18 },
+      { v: '25',  w: 12 },
+      { v: '50',  w: 8 },
+      { v: '100', w: 5 },
+      { v: '500', w: 2 },
+    ];
+    var totalW = denoms.reduce(function (s, d) { return s + d.w; }, 0);
+
+    function randomDenom() {
+      var r = Math.random() * totalW;
+      for (var i = 0; i < denoms.length; i++) {
+        r -= denoms[i].w;
+        if (r <= 0) return denoms[i].v;
+      }
+      return denoms[0].v;
+    }
+    var scoreEl = document.getElementById('chip-score-value');
+    var chipValues = new Map();
+    document.querySelectorAll('.chip').forEach(function (c) { chipValues.set(c, null); });
+    function updateScore() {
+      var t = 0;
+      chipValues.forEach(function (v) { if (v !== null) t += parseInt(v, 10); });
+      if (scoreEl) { scoreEl.textContent = t; scoreEl.style.transform = 'scale(1.3)'; setTimeout(function () { scoreEl.style.transform = 'scale(1)'; }, 200); }
+    }
+    var busyChips = new WeakSet();
+
+    document.addEventListener('click', function (e) {
+      var chip = e.target.closest('.chip');
+      if (!chip) return;
+      e.preventDefault();
+      if (busyChips.has(chip)) return;
+
+      var wasFlipped = chip.classList.contains('chip--flipped');
+
+      if (!wasFlipped) {
+        busyChips.add(chip);
+
+        // 1. Lift
+        chip.classList.add('chip--lift');
+
+        // 2. Flip to back
+        setTimeout(function () {
+          chip.classList.add('chip--flipped');
+        }, 250);
+
+        // 3. Change number secretly, then 4. Flip to front
+        setTimeout(function () {
+          var val = chip.querySelector('.chip__val');
+          var newVal = randomDenom();
+          if (val) val.textContent = newVal;
+          chipValues.set(chip, newVal);
+          updateScore();
+          chip.classList.remove('chip--flipped');
+        }, 600);
+
+        // 5. Drop down
+        setTimeout(function () {
+          chip.classList.remove('chip--lift');
+          busyChips.delete(chip);
+        }, 900);
+	        chip.classList.remove('chip--flipped');
+	        var valEl = chip.querySelector('.chip__val');
+  function init() {
+    setupPersonalCards();
+    setupChipFlip();
+    setupStageButtons();
+    setupNavScroll();
+    setupSearch();
+    setupScrollReveal();
+    setupCardDraw();
+    setupShuffle();
+    setupFanReset();
+    setupReturnDetection();
+    syncActiveNav();
+    checkCardInFlight();
+  }
+
+  // Run on DOM ready
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();

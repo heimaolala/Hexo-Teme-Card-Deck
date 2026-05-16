@@ -38,9 +38,9 @@ categories:
 
 **对于可计算问题：**
 
-- 不需要记忆能力：$y=f(x)\;\rightarrow\;S_{t+1}=f(x,S_t)$ 
+- 不需要记忆能力： $y=f(x)\;\rightarrow\;S_{t+1}=f(x,S_t)$ 
   - 前馈网络
-- 需要记忆能力：$y_t=f(x_t,memory)$  
+- 需要记忆能力： $y_t=f(x_t,memory)$  
   - 有限自动机
   - 图灵机
 
@@ -50,7 +50,7 @@ categories:
 
 建立一个额外的延时单元，用来存储网络的历史信息（可以包括输入，输出，隐状态等）
 
-在第 $t$ 个时刻，第 $l$ 层神经元和第 $l-1$ 层神经元的最近 $k$ 次输出相关，即：
+在第 $t$ 个时刻，第 $l$ 层神经元和第 $l-1$ 层神经元的最近 $k$ 次输出相关，即： 
 $$
 h_t^l=f(h_t^{l-1},h_{t-1}^{l-1},h_{t-2}^{l-1},...,h_{t-k+1}^{l-1})
 $$
@@ -62,7 +62,7 @@ $$
 
 ### 没有外部输入
 
-一类时间序列模型，用变量 $y_t$ 的历史信息，来预测自己
+一类时间序列模型，用变量 $y_t$ 的历史信息，来预测自己 
 $$
 \begin{gather}
 y_t=w_0+\sum_{k=1}^kw_k·y_{t-k}+\epsilon_0 \\
@@ -73,7 +73,7 @@ $\epsilon_0 \sim N(0,\sigma^2)$ 为 $t$ 时刻的噪声
 
 ### 有外部输入
 
-是自回归模型的扩展，每个时刻 $t$ 都有一个外部输入 $x$ ，产生一个输出 $y_t$ ，再通过延时器记录最近几次的外部输入和输出：
+是自回归模型的扩展，每个时刻 $t$ 都有一个外部输入 $x$ ，产生一个输出 $y_t$ ，再通过延时器记录最近几次的外部输入和输出： 
 $$
 y_t=f(x_t,x_{t-1},...,x_{t-p}\,;\;y_{t-1},y_{t-2},...,y_{t-q})
 $$
@@ -85,7 +85,7 @@ $$
 
 通过使用带自反馈的神经元，能够处理任意长度的时序数据
 
-给定一个输入序列 $x_{1:T} =(x_1,x_2,...,x_t,...,x_T)$，循环神经网络通过下面公式更新带反馈边的隐藏层的活性值$ht$ ：
+给定一个输入序列 $x_{1:T} =(x_1,x_2,...,x_t,...,x_T)$，循环神经网络通过下面公式更新带反馈边的隐藏层的活性值 $ht$ ： 
 $$
 h_t=f(h_{t-1,x_t})
 $$
@@ -101,7 +101,7 @@ $$
 
 ## 简单循环网络（SRN）
 
-状态更新：
+状态更新： 
 $$
 h_t=f(Uh_{t-1}+Wx_t+b)
 $$
@@ -169,29 +169,29 @@ $$
 - 长度为 $T$ 的输入序列 $x=x_1,...,x_T$ 
 - 长度为 $T$ 的标签序列 $y=y_1,...,y_T$ 
 
-时刻 $t$ 的瞬时损失函数为：
+时刻 $t$ 的瞬时损失函数为： 
 $$
 L_t=L(y_t,g(h_t))
 $$
-总损失函数：
+总损失函数： 
 $$
 L=\sum_{t=1}^TL_t
 $$
 
 ## 求偏导
 
-已知：
+已知： 
 $$
 \begin{gather}
 z_t=Uh_{t-1}+Wx_t+b \\
 h_t=f(z_t)
 \end{gather}
 $$
-则以 $U$ 为例，整个序列的损失函数 $L$ 关于参数 $U$ 的梯度为：
+则以 $U$ 为例，整个序列的损失函数 $L$ 关于参数 $U$ 的梯度为： 
 $$
 \frac{\partial L}{\partial U}=\sum_{t=1}^T\frac{\partial L_t}{\partial U}
 $$
-因为参数U和隐藏层在每个时刻 $k(1≤k≤t)$ 的净输入 $z_k=Uh_{k−1}+ Wx_k+b$ 有关，因此第 $t$ 时刻损失的损失函数 $L_t$ 关于参数 $U$ 的梯度为：
+因为参数U和隐藏层在每个时刻 $k(1≤k≤t)$ 的净输入 $z_k=Uh_{k−1}+ Wx_k+b$ 有关，因此第 $t$ 时刻损失的损失函数 $L_t$ 关于参数 $U$ 的梯度为： 
 $$
 \begin{gather}
 \frac{\partial L_t}{\partial U}=\sum_{t=1}^t\frac{\partial L_t}{\partial z_k}·\frac{\partial z_k}{\partial U} \\
@@ -201,7 +201,7 @@ $$
 $$
 误差项 $\delta_{t,k}$ 为第 $t$ 时刻的损失函数对第 $k$ 步隐藏神经元的净输入 $z_k$ 的导数
 
-**对于**  $\delta_{t,k}$ ：
+**对于**   $\delta_{t,k}$ ： 
 $$
 \begin{gather}
 \delta_{t,k}=\frac{\partial L_t}{\partial z_k} \\
@@ -217,11 +217,11 @@ $$
 
 ## 求梯度
 
-第 $t$ 时刻损失的损失函数 $L_t$ 关于参数 $U$ 的梯度为：
+第 $t$ 时刻损失的损失函数 $L_t$ 关于参数 $U$ 的梯度为： 
 $$
 \frac{\partial L_t}{\partial U}=\sum_{t=1}^T\delta_{t,k}·h_{k-1}^T
 $$
-误差项 $\delta_{t,k}$ ：
+误差项 $\delta_{t,k}$ ： 
 $$
 \begin{gather}
 \delta_{t,k}=diag(f'(z_k))·U^T·\delta_{t,k+1}\qquad (将\delta_{t,k}反复嵌套) \\
@@ -231,14 +231,14 @@ $$
 \approx r^{t-k}·\delta_{t,t}
 \end{gather}
 $$
-因为 $diag(f'(z_\tau)·U^T)$ 是共享参数，使用 $\delta_{t,k}$ 嵌套之后，该参数可以直接连乘，将其令为新参数 $r$ ，所以：
+因为 $diag(f'(z_\tau)·U^T)$ 是共享参数，使用 $\delta_{t,k}$ 嵌套之后，该参数可以直接连乘，将其令为新参数 $r$ ，所以： 
 $$
 \delta_{t,k}\approx r^{t-k}·\delta_{t,t}
 $$
 
 ## 长程依赖问题（Long-Term Dependencies Problem）
 
-但是，根据观察发现：
+但是，根据观察发现： 
 $$
 \delta_{t,k}\approx r^{t-k}·\delta_{t,t}
 \begin{cases}
@@ -248,7 +248,7 @@ r<1\;,\qquad t-k\rightarrow\infty\quad梯度消失
 $$
 <img src="DL4/15.png" style="zoom:75%;" />
 
-**注意：** 其中的梯度并没有完全消失，只是里 $L_t$ 越远，梯度越异常
+**注意：** 其中的梯度并没有完全消失，只是里 $L_t$ 越远，梯度越异常 
 $$
 \begin{gather}
 \frac{\partial L_t}{\partial U}\rightarrow0/\infty\qquad t-k\rightarrow\infty\qquad \times \\
@@ -264,14 +264,14 @@ $$
 
 循环神经网络在时间维度上非常深，会导致梯度消失或爆炸
 
-**改进：**
+**改进：** 
 
 - 梯度爆炸：易
   - 权重衰减
   - 梯度截断
 - 梯度消失：改进模型
 
-**方法：**
+**方法：** 
 $$
 \begin{cases}
 z_t=Uh_{t-1}+Wx_t+b \\
@@ -282,7 +282,7 @@ diag(f'(z_\tau)·U^T)=r=1
 $$
 要使得 $r=1$ ，要么修改参数，要么修改模型定义
 
-**修改模型定义：**
+**修改模型定义：** 
 $$
 \begin{cases}
 h_t=U·h_{t-1}+Wx_t+b \\
@@ -290,7 +290,7 @@ h_t=U·h_{t-1}+Wx_t+b \\
 U=1
 \end{cases}
 $$
-通过以上修改能够使得 $r\overset{\sim}{=}1$ ，也就是将循环边改为线性依赖关系：
+通过以上修改能够使得 $r\overset{\sim}{=}1$ ，也就是将循环边改为线性依赖关系： 
 $$
 \begin{gather}
 h_t=h_{t-1}+g(x_t;\theta) \\
@@ -299,7 +299,7 @@ or\quad h_t=h_{t-1}+g(Wx_t+b)
 $$
 $h_t$ 与 $h_{t-1}$ 之间没有非线性关系，会导致模型变差
 
-增加非线性：
+增加非线性： 
 $$
 \begin{gather}
 h_t=h_{t-1}+g(x_t,h_{t-1};\theta) \\
@@ -321,7 +321,7 @@ $$
 
 ## GRU（Gated Recurrent Unit）
 
-引入门控 $z_t$ ，控制新信息和就信息的占比：
+引入门控 $z_t$ ，控制新信息和旧信息的占比： 
 $$
 \begin{gather}
 h_t=h_{t-1}+g(x_t,h_{t-1};\theta) \\
@@ -331,11 +331,11 @@ h_t=z_t\odot h_{t-1}+(1-z_t)g(x_t,h_{t-1};\theta)
 $$
 其中：$z_t\in(0,1)^d$ 
 
-$z_t$ 被称为 `更新门` ：
+$z_t$ 被称为 `更新门` ： 
 $$
 z_t=\sigma(W_zx_t+U_zh_{t-1}+b_z)
 $$
-我们将新信息 $g(x_t,h_{t-1};\theta)$ 定义为 $\hat{h}$ ：
+我们将新信息 $g(x_t,h_{t-1};\theta)$ 定义为 $\hat{h}$ ： 
 $$
 \hat{h}=tanh(W_h·x_t+U_h·h_{t-1}+b_h)
 $$
@@ -346,15 +346,15 @@ $$
 
 **问题：** 若只依赖旧信息 $h_{t-1}$ ，则可以令 $z_t=1$ ，但若只依赖新信息 $x_t$ ，令 $z_t=0$ ，$\hat{h}$ 中仍然有 $h_{t-1}$ ，任然受到旧信息的影响，无法实现
 
-那么我们可以引入 $r_t$ 单独控制 $\hat{h}$ 中的 $h_{t-1}$ ：
+那么我们可以引入 $r_t$ 单独控制 $\hat{h}$ 中的 $h_{t-1}$ ： 
 $$
 \hat{h}=tanh(W_h·x_t+U_h·(r_t\odot h_{t-1})+b_h)
 $$
-$r_t$ 被称为 `重置门` ：
+$r_t$ 被称为 `重置门` ： 
 $$
 r_t=\sigma(W_rx_t+U_rh_{t-1}+b_r)
 $$
-所以，GRU的门控和输出为：
+所以，GRU的门控和输出为： 
 $$
 \begin{cases}
 h_t=z_t\odot h_{t-1}+(1-z_t)·tanh(W_h·x_t+U_h·(r_t\odot h_{t-1})+b_h) \\
@@ -369,7 +369,7 @@ GRU循环单元结构：
 
 ## LSTM（Long Short-Term Memory）
 
-引入内部记忆单元 $c_t$ ，将 $h_t$ 释放出来去做更好的非线性，提高非线性建模能力：
+引入内部记忆单元 $c_t$ ，将 $h_t$ 释放出来去做更好的非线性，提高非线性建模能力： 
 $$
 \begin{gather}
 \hat{c_t}=tanh(W_cx_t+U_ch_{t-1}+b_c) \\
@@ -395,7 +395,7 @@ o_t=\sigma(W_ox_t+U_oh_{t-1}+b_o)
 $$
 这些门都是控制各部分占比，值域为 $(0,1)$ 
 
-所以，LSTM的门控和输出为：
+所以，LSTM的门控和输出为： 
 $$
 \begin{cases}
 c_t=f_t\odot c_{t-1}+i_t\odot \hat{c_t} \\
@@ -412,11 +412,11 @@ LSTM的循环单元结构：
 
 ### LSTM各种变体
 
-没有遗忘门：
+没有遗忘门： 
 $$
 c_t=c_{t-1}+i_t\odot \hat{c_t}
 $$
-耦合输入门和遗忘门：
+耦合输入门和遗忘门： 
 $$
 \begin{gather}
 f_t=1-i_t \\

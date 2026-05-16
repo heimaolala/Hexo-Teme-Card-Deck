@@ -1,0 +1,24 @@
+<!-- tags.ejs - Tag listing -->
+<% var suits = ['&#9824;', '&#9829;', '&#9830;', '&#9827;']; %>
+<div class="tags-page">
+  <header class="tags-page__header">
+    <h1 class="tags-page__title">标签</h1>
+  </header>
+  <div class="tags-page__cloud">
+    <% var i = 0; site.tags.each(function(tag) { %>
+      <% var size = Math.min(200, 80 + tag.posts.length * 15); %>
+      <a href="<%= url_for(tag.path) %>"
+         class="tag-cloud-item"
+         style="--tag-size: <%= size %>%; --tag-opacity: <%= Math.min(1, 0.5 + tag.posts.length * 0.1) %>">
+        <span class="tag-cloud-item__suit"><%- suits[i % 4] %></span>
+        <span class="tag-cloud-item__name"><%= tag.name %></span>
+        <span class="tag-cloud-item__count"><%= tag.posts.length %></span>
+      </a>
+    <% i++; }) %>
+  </div>
+
+  <footer class="static-page__footer">
+    <a href="/" class="back-home-btn"><span class="back-home-btn__icon">&#9664;</span><span>返回首页</span></a>
+    <a href="javascript:history.back()" class="back-btn"><span class="back-btn__icon">&#8617;</span><span>返回上一页</span></a>
+  </footer>
+</div>

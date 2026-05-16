@@ -1,0 +1,59 @@
+<!-- _partial/article-card.ejs -->
+<% var hasThumb = post.thumbnail || post.cover; %>
+<a href="<%= url_for(post.path) %>" class="article-card"
+   data-post-id="<%= post._id %>"
+   data-post-title="<%= post.title %>">
+  <div class="article-card__inner">
+    <!-- Front -->
+    <div class="article-card__front">
+      <span class="article-card__rank-top">&#9830;</span>
+      <span class="article-card__rank-btm">&#9830;</span>
+
+      <% if (hasThumb) { %>
+      <div class="article-card__thumb">
+        <img src="<%= url_for(post.thumbnail || post.cover) %>" alt="" loading="lazy">
+      </div>
+      <% } %>
+      <div class="article-card__body <% if (!hasThumb) { %>article-card__body--tall<% } %>">
+        <h2 class="article-card__title"><%= post.title %></h2>
+        <div class="article-card__meta">
+          <span><%= date(post.date, 'YYYY-MM-DD') %></span>
+          <% if (theme.article.readtime) { %>
+            <span>·</span>
+            <span><%= Math.ceil(post.content.length / 500) %> min</span>
+          <% } %>
+        </div>
+        <% if (post.tags && post.tags.length) { %>
+        <div class="article-card__tags">
+          <% post.tags.each(function(tag) { %>
+            <span class="article-card__tag"><%= tag.name %></span>
+          <% }) %>
+        </div>
+        <% } %>
+      </div>
+
+      <% if (!hasThumb) { %>
+      <div class="article-card__ornament">
+        <span>&#9824;</span><span>&#9829;</span><span>&#9830;</span><span>&#9827;</span>
+      </div>
+      <% } %>
+    </div>
+
+    <!-- Back -->
+    <div class="article-card__back">
+      <div class="article-card__back-content">
+        <% if (post.excerpt) { %>
+          <p class="article-card__excerpt"><%= strip_html(post.excerpt).substring(0, 140) %>...</p>
+        <% } %>
+        <% if (post.categories && post.categories.length) { %>
+        <div class="article-card__categories">
+          <% post.categories.each(function(cat) { %>
+            <span class="article-card__cat"><%= cat.name %></span>
+          <% }) %>
+        </div>
+        <% } %>
+      </div>
+      <div class="article-card__pattern">&#127154;</div>
+    </div>
+  </div>
+</a>

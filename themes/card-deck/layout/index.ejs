@@ -1,0 +1,131 @@
+<!-- index.ejs - Homepage -->
+<div id="home-page" class="home-page">
+  <!-- Stage 1: Personal info cards — full viewport -->
+  <section class="home-stage home-stage--personal">
+    <%- partial('_partial/personal-cards') %>
+  </section>
+
+  <!-- Stage 2: Article card grid + sidebars + footer -->
+  <section class="home-stage home-stage--articles">
+    <div class="article-row">
+      <aside class="article-sidebar article-sidebar--left">
+        <!-- 新闻 -->
+        <% if (theme.news) { %>
+        <div class="article-sidebar__section">
+          <h3 class="article-sidebar__title">
+            <span class="article-sidebar__title-icon">&#9830;</span>
+            <span><%= (theme.sidebar && theme.sidebar.news_title) || '新闻' %></span>
+          </h3>
+          <p class="article-sidebar__news"><%= theme.news %></p>
+        </div>
+        <% } %>
+
+        <!-- 最新文章 -->
+        <div class="article-sidebar__section">
+          <h3 class="article-sidebar__title">
+            <span class="article-sidebar__title-icon">&#9824;</span>
+            <span><%= (theme.sidebar && theme.sidebar.recent_title) || '最新文章' %></span>
+          </h3>
+          <ul class="article-sidebar__posts">
+            <% site.posts.sort('date', -1).limit((theme.sidebar && theme.sidebar.recent_posts_count) || 3).each(function(post) { %>
+              <li>
+                <a href="<%= url_for(post.path) %>" class="article-sidebar__post-link">
+                  <span class="article-sidebar__post-title"><%= post.title %></span>
+                  <span class="article-sidebar__post-date"><%= date(post.date, 'YYYY-MM-DD') %></span>
+                </a>
+              </li>
+            <% }) %>
+          </ul>
+        </div>
+
+        <!-- 联系 -->
+        <div class="article-sidebar__section">
+          <h3 class="article-sidebar__title">
+            <span class="article-sidebar__title-icon">&#9829;</span>
+            <span><%= (theme.sidebar && theme.sidebar.contact_title) || '联系' %></span>
+          </h3>
+          <div class="article-sidebar__links">
+            <% if (theme.social) { %>
+              <% for (var key in theme.social) { %>
+                <% var s = theme.social[key]; %>
+                <a href="<%= s.url %>" class="article-sidebar__link" target="_blank" rel="noopener">
+                  <span class="article-sidebar__link-icon">
+                    <% if (s.icon === 'github') { %><i class="fab fa-github"></i><% } %>
+                    <% if (s.icon === 'mail') { %><i class="fas fa-envelope"></i><% } %>
+                  </span>
+                  <span class="article-sidebar__link-label"><%= key %></span>
+                </a>
+              <% } %>
+            <% } %>
+          </div>
+        </div>
+      </aside>
+      <div class="article-deck" id="article-deck">
+        <div class="article-deck__header">
+          <h2 class="article-deck__title"><%= (theme.nav && theme.nav.article) || '文章' %></h2>
+          <span class="article-deck__count"><%= site.posts.length %> 篇</span>
+        </div>
+
+        <a href="#personal-deck-section" class="scroll-up-divider" title="返回主页">
+          <div class="divider-row">
+            <span class="divider-suit">&#9824;</span>
+            <span class="divider-line"></span>
+            <span class="divider-suit">&#9829;</span>
+            <span class="divider-line divider-line--short"></span>
+            <span class="divider-center">&#9830;</span>
+            <span class="divider-line divider-line--short"></span>
+            <span class="divider-suit">&#9827;</span>
+            <span class="divider-line"></span>
+            <span class="divider-suit">&#9824;</span>
+          </div>
+          <span class="divider-hint"><%= (theme.nav && theme.nav.back_home_alt) || '返回主页' %></span>
+        </a>
+        <div class="article-deck__grid">
+          <% page.posts.each(function(post) { %>
+            <%- partial('_partial/article-card', { post: post }) %>
+          <% }) %>
+        </div>
+        <% if (page.total > 1) { %>
+        <nav class="article-deck__pagination">
+          <%- partial('_partial/pagination', { page: page }) %>
+        </nav>
+        <% } %>
+      </div>
+      <%- partial('_partial/sidebar') %>
+    </div>
+    <%- partial('_partial/footer') %>
+  </section>
+
+  <!-- Rules overlay -->
+  <div class="rules-overlay" id="rules-overlay">
+    <div class="rules-overlay__card">
+      <button class="rules-overlay__close" id="rules-close">&times;</button>
+      <% var gr = theme.game && theme.game.rules ? theme.game.rules : {}; var g = theme.game || {}; %>
+      <h2 class="rules-overlay__title">&#9830; <%= gr.title || '筹码赌桌玩法' %></h2>
+      <div class="rules-overlay__section">
+        <div class="rules-overlay__section-title">&#9824; <%= gr.section1_title || '筹码翻牌' %></div>
+        <div class="rules-overlay__section-text">
+          <%= gr.section1_text || '点击场上的筹码翻开它们。每次翻开会随机摇出新的面额并累加积分，面额越高出现概率越低。500面额会触发全网礼花特效。' %>
+        </div>
+      </div>
+      <div class="rules-overlay__section">
+        <div class="rules-overlay__section-title">&#9829; <%= gr.section2_title || '德州扑克' %></div>
+        <div class="rules-overlay__section-text">
+          <% var cost = g.flip_base_cost || 50; var inc = g.flip_cost_increment || 25; %>
+          <%= (gr.section2_text || '点击五张资料卡牌，首次翻牌消耗 <strong>' + cost + '</strong> 积分。连续翻同一张牌费用递增 <strong>+' + inc + '</strong>（' + cost + '→' + (cost+inc) + '…），翻其他牌时费用重置为' + cost + '。积分不足时无法翻牌，去翻筹码赚积分吧！').replace('%d', cost).replace('%d', inc).replace('%d', cost).replace('%d', cost+inc).replace('%d', cost) %>
+        </div>
+      </div>
+      <div class="rules-overlay__section">
+        <div class="rules-overlay__section-title">&#9827; <%= gr.section3_title || '牌型奖励' %></div>
+        <div class="rules-overlay__hand-list">
+          <% var hands = g.hands || []; hands.forEach(function(h) { %>
+            <span><%= h.name %></span><span>+<%= h.bonus %><% if (h.fireworks) { %> &#127881;<% } %></span>
+          <% }) %>
+        </div>
+        <div class="rules-overlay__section-text" style="margin-top:8px;">
+          <%= gr.fireworks_note || '&#127881; = 触发礼花+音效。牌型越高，礼花粒子越多、持续时间越长、音效越华丽。' %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

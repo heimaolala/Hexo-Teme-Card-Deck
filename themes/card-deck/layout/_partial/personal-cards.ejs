@@ -1,0 +1,177 @@
+<!-- _partial/personal-cards.ejs -->
+<section id="personal-deck-section" class="personal-deck">
+  <!-- Decorative poker chips with flip -->
+  <div class="chip chip--flipped chip--red" data-chip-id="c1" style="top:18%;left:10%;">
+    <div class="chip__inner">
+      <div class="chip__front"><span class="chip__val">5</span><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="chip__back"><span class="chip__back-pattern">&#9824;</span></div>
+    </div>
+  </div>
+  <div class="chip chip--flipped chip--blue" style="top:72%;left:6%;">
+    <div class="chip__inner">
+      <div class="chip__front"><span class="chip__val">10</span><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="chip__back"><span class="chip__back-pattern">&#9829;</span></div>
+    </div>
+  </div>
+  <div class="chip chip--flipped chip--green" style="top:22%;right:8%;">
+    <div class="chip__inner">
+      <div class="chip__front"><span class="chip__val">25</span><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="chip__back"><span class="chip__back-pattern">&#9830;</span></div>
+    </div>
+  </div>
+  <div class="chip chip--flipped chip--black" style="top:68%;right:12%;">
+    <div class="chip__inner">
+      <div class="chip__front"><span class="chip__val">100</span><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="chip__back"><span class="chip__back-pattern">&#9824;</span></div>
+    </div>
+  </div>
+  <div class="chip chip--flipped chip--red" style="top:82%;left:28%;">
+    <div class="chip__inner">
+      <div class="chip__front"><span class="chip__val">25</span><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="chip__back"><span class="chip__back-pattern">&#9827;</span></div>
+    </div>
+  </div>
+  <div class="chip chip--flipped chip--blue" style="top:12%;right:24%;">
+    <div class="chip__inner">
+      <div class="chip__front"><span class="chip__val">10</span><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="chip__back"><span class="chip__back-pattern">&#9824;</span></div>
+    </div>
+  </div>
+  <div class="chip chip--flipped chip--green" style="top:58%;left:14%;">
+    <div class="chip__inner">
+      <div class="chip__front"><span class="chip__val">50</span><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="chip__back"><span class="chip__back-pattern">&#9829;</span></div>
+    </div>
+  </div>
+  <div class="chip chip--flipped chip--black" style="top:78%;right:28%;">
+    <div class="chip__inner">
+      <div class="chip__front"><span class="chip__val">100</span><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="chip__back"><span class="chip__back-pattern">&#9830;</span></div>
+    </div>
+  </div>
+
+  <div class="personal-deck__table">
+    <div class="personal-deck__cards">
+      <!-- 状态 (far left) -->
+      <div class="personal-card" style="--fan-index: 0; --fan-rotation: -14deg; --fan-offset-x: -340px;">
+        <div class="personal-card__inner">
+          <div class="personal-card__front">
+            <span class="personal-card__rank">&#9730;</span>
+            <span class="personal-card__icon">&#9824;</span>
+            <span class="personal-card__info">
+              <span class="personal-card__label"><%= (theme.personal_cards && theme.personal_cards.labels && theme.personal_cards.labels.state) || '状态' %></span>
+              <span class="personal-card__value"><%= theme.status || '休学修炼中' %></span>
+            </span>
+          </div>
+          <div class="personal-card__back">
+            <span class="personal-card__pattern">&#9824;</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 位置 (left) -->
+      <div class="personal-card" style="--fan-index: 1; --fan-rotation: -7deg; --fan-offset-x: -170px;">
+        <div class="personal-card__inner">
+          <div class="personal-card__front">
+            <span class="personal-card__rank">J</span>
+            <span class="personal-card__icon">&#9829;</span>
+            <span class="personal-card__info">
+              <span class="personal-card__label"><%= (theme.personal_cards && theme.personal_cards.labels && theme.personal_cards.labels.location) || '位置' %></span>
+              <span class="personal-card__value"><%= theme.location %></span>
+            </span>
+          </div>
+          <div class="personal-card__back">
+            <span class="personal-card__pattern">&#9829;</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 身份 (center, with avatar) -->
+      <div class="personal-card personal-card--avatar" style="--fan-index: 2; --fan-rotation: 0deg; --fan-offset-x: 0px;">
+        <div class="personal-card__inner">
+          <div class="personal-card__front">
+            <span class="personal-card__rank">A</span>
+            <span class="personal-card__icon">&#127154;</span>
+            <div class="personal-card__avatar">
+              <img src="<%= url_for(theme.avatar || '/img/new_logo.jpg') %>" alt="avatar">
+            </div>
+            <span class="personal-card__info">
+              <span class="personal-card__label"><%= (theme.personal_cards && theme.personal_cards.labels && theme.personal_cards.labels.identity) || '身份' %></span>
+              <span class="personal-card__value"><%= theme.author %></span>
+            </span>
+          </div>
+          <div class="personal-card__back">
+            <span class="personal-card__pattern">&#127154;</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 学校 (right) -->
+      <div class="personal-card" style="--fan-index: 3; --fan-rotation: 7deg; --fan-offset-x: 170px;">
+        <div class="personal-card__inner">
+          <div class="personal-card__front">
+            <span class="personal-card__rank">K</span>
+            <span class="personal-card__icon">&#9826;</span>
+            <span class="personal-card__info">
+              <span class="personal-card__label"><%= (theme.personal_cards && theme.personal_cards.labels && theme.personal_cards.labels.school) || '学校' %></span>
+              <span class="personal-card__value"><%= theme.school %></span>
+            </span>
+          </div>
+          <div class="personal-card__back">
+            <span class="personal-card__pattern">&#9826;</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 专业 (right) -->
+      <div class="personal-card" style="--fan-index: 4; --fan-rotation: 14deg; --fan-offset-x: 340px;">
+        <div class="personal-card__inner">
+          <div class="personal-card__front">
+            <span class="personal-card__rank">Q</span>
+            <span class="personal-card__icon">&#9823;</span>
+            <span class="personal-card__info">
+              <span class="personal-card__label"><%= (theme.personal_cards && theme.personal_cards.labels && theme.personal_cards.labels.major) || '专业' %></span>
+              <span class="personal-card__value"><%= theme.major %></span>
+            </span>
+          </div>
+          <div class="personal-card__back">
+            <span class="personal-card__pattern">&#9823;</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- Score counter: sum of chip denominations flipped to front -->
+  <div class="chip-score" id="chip-score" title="点击查看玩法">
+    <span class="chip-score__icon">&#9830;</span>
+    <span class="chip-score__label"><%= (theme.game && theme.game.score_label) || '筹码积分' %></span>
+    <span class="chip-score__value" id="chip-score-value">0</span>
+    <span class="chip-score__badge">?</span>
+  </div>
+
+  <!-- Witty message tooltip (shown when score < 50) -->
+  <div class="card-flip-tooltip" id="card-flip-tooltip">
+    <span class="card-flip-tooltip__text"></span>
+  </div>
+
+  <!-- Hand result banner (shown after flip reveals a special hand) -->
+  <div class="hand-result" id="hand-result">
+    <span class="hand-result__name"></span>
+    <span class="hand-result__bonus"></span>
+  </div>
+
+  <a href="#article-deck" class="personal-deck__divider">
+    <div class="divider-row">
+      <span class="divider-suit">&#9824;</span>
+      <span class="divider-line"></span>
+      <span class="divider-suit">&#9829;</span>
+      <span class="divider-line divider-line--short"></span>
+      <span class="divider-center">&#9830;</span>
+      <span class="divider-line divider-line--short"></span>
+      <span class="divider-suit">&#9827;</span>
+      <span class="divider-line"></span>
+      <span class="divider-suit">&#9824;</span>
+    </div>
+    <span class="divider-hint"><%= (theme.nav && theme.nav.scroll_down) || '向下翻阅' %></span>
+  </a>
+</section>

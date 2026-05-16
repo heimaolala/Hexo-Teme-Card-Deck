@@ -1,0 +1,54 @@
+<!-- _partial/sidebar.ejs — Right sidebar widgets: categories + tags -->
+<%
+  var catLimit = (theme.sidebar && theme.sidebar.categories_limit) || 8;
+  var tagLimit = (theme.sidebar && theme.sidebar.tags_limit) || 30;
+  var catList = [];
+  site.categories.each(function(c) { catList.push(c); });
+  var tagList = [];
+  site.tags.each(function(t) { tagList.push(t); });
+  // Sort by post count descending
+  catList.sort(function(a, b) { return b.posts.length - a.posts.length; });
+  tagList.sort(function(a, b) { return b.posts.length - a.posts.length; });
+  var catMore = catList.length > catLimit;
+  var tagMore = tagList.length > tagLimit;
+  if (catMore) catList = catList.slice(0, catLimit);
+  if (tagMore) tagList = tagList.slice(0, tagLimit);
+%>
+<aside class="sidebar">
+  <div class="sidebar__section">
+    <h3 class="sidebar__title">
+      <span class="sidebar__title-icon">&#9827;</span>
+      <span><%= (theme.sidebar && theme.sidebar.categories_title) || '分类' %></span>
+    </h3>
+    <ul class="sidebar__list">
+      <% catList.forEach(function(cat) { %>
+        <li>
+          <a href="<%= url_for(cat.path) %>" class="sidebar__link">
+            <span class="sidebar__link-name"><%= cat.name %></span>
+            <span class="sidebar__link-count"><%= cat.posts.length %></span>
+          </a>
+        </li>
+      <% }) %>
+      <% if (catMore) { %>
+        <li>
+          <a href="/categories" class="sidebar__more"><%= (theme.sidebar && theme.sidebar.more_text) || '查看更多 →' %></a>
+        </li>
+      <% } %>
+    </ul>
+  </div>
+
+  <div class="sidebar__section">
+    <h3 class="sidebar__title">
+      <span class="sidebar__title-icon">&#9830;</span>
+      <span><%= (theme.sidebar && theme.sidebar.tags_title) || '标签' %></span>
+    </h3>
+    <div class="sidebar__tags">
+      <% tagList.forEach(function(tag) { %>
+        <a href="<%= url_for(tag.path) %>" class="sidebar__tag"><%= tag.name %></a>
+      <% }) %>
+      <% if (tagMore) { %>
+        <a href="/tags" class="sidebar__more"><%= (theme.sidebar && theme.sidebar.more_text) || '查看更多 →' %></a>
+      <% } %>
+    </div>
+  </div>
+</aside>

@@ -45,7 +45,7 @@ prismjs:
   tab_replace: ""
 index_generator:
   path: ""
-  per_page: 8
+  per_page: 9
   order_by: "-date"
 default_category: uncategorized
 category_map: null
@@ -54,12 +54,17 @@ meta_generator: true
 date_format: YYYY-MM-DD
 time_format: HH:mm:ss
 updated_option: mtime
-per_page: 8
+per_page: 9
 pagination_dir: page
 include: null
 exclude: null
 ignore: null
-theme: icarus
+theme: card-deck
+search:
+  path: search.json
+  field: all
+  content: true
+
 deploy:
   type: ftpsync
   host: hk2.panel.net.cn # 主机地址
